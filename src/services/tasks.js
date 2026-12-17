@@ -52,6 +52,8 @@ export function createTasksService({ repos }) {
       return updated;
     },
 
-    list: (filter) => repos.tasks.list({ ownerId: requireUserId(), ...filter }),
+    async list(filter) {
+      return repos.tasks.list({ ownerId: requireUserId(), ...filter });
+    },
   };
 }

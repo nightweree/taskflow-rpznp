@@ -4,8 +4,12 @@ import { logger } from '../logger/index.js';
 
 export function createProjectsService({ repos }) {
   return {
-    create: ({ name }) => repos.projects.create({ ownerId: requireUserId(), name }),
-    list: () => repos.projects.listByOwner(requireUserId()),
+    async create({ name }) {
+      return repos.projects.create({ ownerId: requireUserId(), name });
+    },
+    async list() {
+      return repos.projects.listByOwner(requireUserId());
+    },
     async remove(id) {
       const project = await repos.projects.findOwned(id, requireUserId());
       if (!project) throw new NotFoundError('Проєкт не знайдено');

@@ -2,7 +2,11 @@ import { requireUserId } from '../context/index.js';
 
 export function createTagsService({ repos }) {
   return {
-    create: ({ name }) => repos.tags.create({ ownerId: requireUserId(), name }),
-    list: () => repos.tags.listByOwner(requireUserId()),
+    async create({ name }) {
+      return repos.tags.create({ ownerId: requireUserId(), name });
+    },
+    async list() {
+      return repos.tags.listByOwner(requireUserId());
+    },
   };
 }
