@@ -8,7 +8,7 @@ const srcDir = join(root, 'src');
 const rules = {
   routes: { layers: ['repositories', 'db'], packages: ['pg'] },
   services: { layers: ['routes', 'db'], packages: ['fastify', 'pg'] },
-  repositories: { layers: ['routes', 'services'], packages: ['fastify'] },
+  repositories: { layers: ['routes', 'services'], packages: ['fastify', 'pg'] },
   db: { layers: ['routes', 'services', 'repositories'], packages: ['fastify'] },
 };
 
