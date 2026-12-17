@@ -1,0 +1,48 @@
+                                                                                    QUERY PLAN                                                                                    
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=4567.20..4578.50 rows=4519 width=135) (actual time=58.727..60.216 rows=8895 loops=1)
+   Sort Key: t.created_at, t.id
+   Sort Method: quicksort  Memory: 2695kB
+   Buffers: shared hit=1612
+   ->  GroupAggregate  (cost=4145.99..4292.86 rows=4519 width=135) (actual time=31.770..55.617 rows=8895 loops=1)
+         Group Key: t.id
+         Buffers: shared hit=1606
+         ->  Sort  (cost=4145.99..4168.59 rows=9038 width=129) (actual time=31.668..33.354 rows=17790 loops=1)
+               Sort Key: t.id
+               Sort Method: quicksort  Memory: 3200kB
+               Buffers: shared hit=1598
+               ->  Hash Left Join  (cost=1113.38..3552.11 rows=9038 width=129) (actual time=3.387..24.497 rows=17790 loops=1)
+                     Hash Cond: (tt.tag_id = g.id)
+                     Buffers: shared hit=1598
+                     ->  Nested Loop  (cost=1106.88..3521.39 rows=9038 width=119) (actual time=3.332..22.206 rows=17790 loops=1)
+                           Buffers: shared hit=1596
+                           ->  Seq Scan on projects p  (cost=0.00..1.30 rows=1 width=16) (actual time=0.006..0.009 rows=1 loops=1)
+                                 Filter: ((id = '01163ceb-34e0-4e9b-9874-b6ace05d1143'::uuid) AND (owner_id = '99d8cb6a-4361-43c1-9bf2-0f265994d7bb'::uuid))
+                                 Rows Removed by Filter: 19
+                                 Buffers: shared hit=1
+                           ->  Hash Right Join  (cost=1106.88..3429.71 rows=9038 width=119) (actual time=3.324..20.693 rows=17790 loops=1)
+                                 Hash Cond: (tt.task_id = t.id)
+                                 Buffers: shared hit=1595
+                                 ->  Seq Scan on task_tags tt  (cost=0.00..2018.24 rows=116024 width=32) (actual time=0.005..6.593 rows=116024 loops=1)
+                                       Buffers: shared hit=858
+                                 ->  Hash  (cost=1050.39..1050.39 rows=4519 width=103) (actual time=3.270..3.272 rows=8895 loops=1)
+                                       Buckets: 16384 (originally 8192)  Batches: 1 (originally 1)  Memory Usage: 1240kB
+                                       Buffers: shared hit=737
+                                       ->  Bitmap Heap Scan on tasks t  (cost=70.61..1050.39 rows=4519 width=103) (actual time=0.287..1.954 rows=8895 loops=1)
+                                             Recheck Cond: ((project_id = '01163ceb-34e0-4e9b-9874-b6ace05d1143'::uuid) AND (status = 'todo'::text))
+                                             Heap Blocks: exact=723
+                                             Buffers: shared hit=737
+                                             ->  Bitmap Index Scan on tasks_project_status_idx  (cost=0.00..69.48 rows=4519 width=0) (actual time=0.214..0.215 rows=8895 loops=1)
+                                                   Index Cond: ((project_id = '01163ceb-34e0-4e9b-9874-b6ace05d1143'::uuid) AND (status = 'todo'::text))
+                                                   Buffers: shared hit=14
+                     ->  Hash  (cost=4.00..4.00 rows=200 width=26) (actual time=0.049..0.050 rows=200 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 20kB
+                           Buffers: shared hit=2
+                           ->  Seq Scan on tags g  (cost=0.00..4.00 rows=200 width=26) (actual time=0.005..0.019 rows=200 loops=1)
+                                 Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=275
+ Planning Time: 0.837 ms
+ Execution Time: 60.592 ms
+(44 rows)
+

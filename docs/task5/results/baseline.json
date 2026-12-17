@@ -1,0 +1,95 @@
+{
+  "label": "baseline",
+  "sha": "1431c24bbcc78773db0fec50dd585c85bbeb5e58",
+  "when": "2026-12-17T23:57:15.916Z",
+  "duration": 10,
+  "connections": 32,
+  "scenarios": {
+    "S1a_list_all": {
+      "reqPerSec": 5,
+      "latencyMs": {
+        "p50": 2331,
+        "p90": 9570,
+        "p97_5": 9605,
+        "p99": 9607,
+        "max": 9607
+      },
+      "errors": 4,
+      "non2xx": 39,
+      "mbPerSec": 16.5,
+      "avgResponseKb": 21162.5,
+      "cpuPercentOfOneCore": 92,
+      "rssMbBefore": 73,
+      "rssMbAfter": 1625
+    },
+    "S1b_list_filtered": {
+      "reqPerSec": 10,
+      "latencyMs": {
+        "p50": 361,
+        "p90": 8799,
+        "p97_5": 9830,
+        "p99": 9839,
+        "max": 9938
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 3.7,
+      "avgResponseKb": 371.9,
+      "cpuPercentOfOneCore": 109,
+      "rssMbBefore": 1625,
+      "rssMbAfter": 1503
+    },
+    "S1c_list_projects": {
+      "reqPerSec": 3798,
+      "latencyMs": {
+        "p50": 6,
+        "p90": 12,
+        "p97_5": 17,
+        "p99": 20,
+        "max": 588
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 12.3,
+      "avgResponseKb": 3.3,
+      "cpuPercentOfOneCore": 93,
+      "rssMbBefore": 1503,
+      "rssMbAfter": 1502
+    },
+    "S2_create_task": {
+      "reqPerSec": 798,
+      "latencyMs": {
+        "p50": 38,
+        "p90": 53,
+        "p97_5": 61,
+        "p99": 66,
+        "max": 78
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 0.5,
+      "avgResponseKb": 0.6,
+      "cpuPercentOfOneCore": 54,
+      "rssMbBefore": 1502,
+      "rssMbAfter": 1506
+    },
+    "S3_login": {
+      "reqPerSec": 51,
+      "latencyMs": {
+        "p50": 627,
+        "p90": 675,
+        "p97_5": 689,
+        "p99": 704,
+        "max": 712
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 0,
+      "avgResponseKb": 0.4,
+      "cpuPercentOfOneCore": 196,
+      "rssMbBefore": 1506,
+      "rssMbAfter": 1570
+    }
+  },
+  "versionEndpoint": "1431c24bbcc78773db0fec50dd585c85bbeb5e58"
+}

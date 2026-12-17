@@ -1,0 +1,14 @@
+ 26.6%  (idle)  :0
+ 16.4%  (garbage collector)  :0
+  9.9%  writev  :0
+  8.2%  serialize  node_modules/fastify/lib/reply.js:1160
+  6.3%  parseDate  node_modules/postgres-date/index.js:8
+  5.0%  iso  src/repositories/pg/index.js:5
+  4.1%  parseRow  node_modules/pg/lib/result.js:63
+  2.4%  timeZoneOffset  node_modules/postgres-date/index.js:88
+  2.2%  slice  node:buffer:640
+  1.6%  (anon)  :0
+  1.4%  writeBuffer  :0
+  1.1%  utf8Slice  :0
+  1.0%  parseDataRowMessage  node_modules/pg-protocol/dist/parser.js:228
+  0.8%  writevGeneric  node:internal/stream_base_commons:121

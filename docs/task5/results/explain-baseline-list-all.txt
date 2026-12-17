@@ -1,0 +1,44 @@
+                                                                               QUERY PLAN                                                                                
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=28388.70..28533.73 rows=58012 width=135) (actual time=504.831..517.888 rows=58012 loops=1)
+   Sort Key: t.created_at, t.id
+   Sort Method: external merge  Disk: 14488kB
+   Buffers: shared hit=67794, temp read=1811 written=1815
+   ->  GroupAggregate  (cost=1.01..19829.78 rows=58012 width=135) (actual time=0.163..444.783 rows=58012 loops=1)
+         Group Key: t.id
+         Buffers: shared hit=67791
+         ->  Nested Loop Left Join  (cost=1.01..18234.45 rows=116024 width=129) (actual time=0.083..198.234 rows=116024 loops=1)
+               Buffers: shared hit=67783
+               ->  Merge Left Join  (cost=0.85..15309.79 rows=116024 width=119) (actual time=0.072..146.767 rows=116024 loops=1)
+                     Merge Cond: (t.id = tt.task_id)
+                     Buffers: shared hit=67383
+                     ->  Nested Loop  (cost=0.44..7084.68 rows=58012 width=103) (actual time=0.049..90.352 rows=58012 loops=1)
+                           Buffers: shared hit=58269
+                           ->  Index Scan using tasks_pkey on tasks t  (cost=0.29..5670.46 rows=58012 width=103) (actual time=0.018..57.644 rows=58012 loops=1)
+                                 Buffers: shared hit=58229
+                           ->  Memoize  (cost=0.15..0.17 rows=1 width=16) (actual time=0.000..0.000 rows=1 loops=58012)
+                                 Cache Key: t.project_id
+                                 Cache Mode: logical
+                                 Hits: 57992  Misses: 20  Evictions: 0  Overflows: 0  Memory Usage: 3kB
+                                 Buffers: shared hit=40
+                                 ->  Index Scan using projects_pkey on projects p  (cost=0.14..0.16 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=20)
+                                       Index Cond: (id = t.project_id)
+                                       Filter: (owner_id = '99d8cb6a-4361-43c1-9bf2-0f265994d7bb'::uuid)
+                                       Buffers: shared hit=40
+                     ->  Index Only Scan using task_tags_pkey on task_tags tt  (cost=0.42..6629.78 rows=116024 width=32) (actual time=0.019..28.164 rows=116024 loops=1)
+                           Heap Fetches: 16880
+                           Buffers: shared hit=9114
+               ->  Memoize  (cost=0.15..0.17 rows=1 width=26) (actual time=0.000..0.000 rows=1 loops=116024)
+                     Cache Key: tt.tag_id
+                     Cache Mode: logical
+                     Hits: 115824  Misses: 200  Evictions: 0  Overflows: 0  Memory Usage: 28kB
+                     Buffers: shared hit=400
+                     ->  Index Scan using tags_pkey on tags g  (cost=0.14..0.16 rows=1 width=26) (actual time=0.001..0.001 rows=1 loops=200)
+                           Index Cond: (id = tt.tag_id)
+                           Buffers: shared hit=400
+ Planning:
+   Buffers: shared hit=279
+ Planning Time: 1.220 ms
+ Execution Time: 522.072 ms
+(40 rows)
+
