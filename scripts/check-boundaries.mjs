@@ -34,7 +34,9 @@ for (const file of walk(srcDir)) {
     if (spec.startsWith('.')) {
       const target = relative(srcDir, resolve(dirname(file), spec)).split(/[\\/]/)[0];
       if (rule.layers.includes(target)) {
-        violations.push(`${relative(root, file)}: ${layer} не може імпортувати ${target} (${spec})`);
+        violations.push(
+          `${relative(root, file)}: ${layer} не може імпортувати ${target} (${spec})`,
+        );
       }
     } else if (rule.packages.includes(spec)) {
       violations.push(`${relative(root, file)}: ${layer} не може імпортувати пакет ${spec}`);
