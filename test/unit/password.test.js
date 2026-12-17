@@ -23,6 +23,13 @@ test('verifyPassword: невідомий формат або порожні ча
   assert.equal(await verifyPassword('x', 'garbage'), false);
 });
 
+test('verifyPassword: правильні сіль і ключ під чужою схемою відхиляються', async () => {
+  const stored = await hashPassword('secret-pass');
+  const [, salt, key] = stored.split('$');
+  assert.equal(await verifyPassword('secret-pass', `bcrypt$${salt}$${key}`), false);
+  assert.equal(await verifyPassword('secret-pass', `scrypt$${salt}$${key}`), true);
+});
+
 test('verifyPassword: хеш із демо-сіда приймає демо-пароль', async () => {
   const stored =
     'scrypt$2f9238028e861578c3faa5885c4628e6$344527dbb570567d91a9eead6bd73b9adfd0b3cd0bc03def26b59231a683e2e2';
