@@ -16,7 +16,7 @@
     "format:check": "prettier --check \"{src,scripts,test}/**/*.{js,mjs}\" \"*.{js,json}\"",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "test:smoke": "node --test test/smoke.test.js",
-    "check": "npm run format:check && npm run lint && npm run check:boundaries && npm run build && npm run test:smoke",
+    "check": "npm run format:check && npm run lint && npm run check:boundaries && npm run build && npm run test:smoke && npm run check:flow",
     "prepare": "git config core.hooksPath .githooks",
     "check:flow": "node scripts/flow.mjs",
     "migrate": "node scripts/migrate.mjs"
