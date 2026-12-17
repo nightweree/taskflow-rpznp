@@ -132,6 +132,34 @@ try {
   assert.equal(r.status, 404);
   ok('видалення проєкту прибирає задачі; повторне → 404');
 
+  // Ізоляція даних між користувачами (чужий проєкт, тег, задача).
+  const ownerToken = token;
+  const strangerEmail = `stranger-${Date.now()}@taskflow.dev`;
+  await call('POST', '/auth/register', { body: { email: strangerEmail, password: 'flow-pass-2' } });
+  r = await call('POST', '/auth/login', {
+    body: { email: strangerEmail, password: 'flow-pass-2' },
+  });
+  token = r.json.token;
+  r = await call('POST', '/projects', { body: { name: 'Чужий' } });
+  const strangerProject = r.json.id;
+  r = await call('POST', '/tasks', {
+    body: { projectId: strangerProject, title: 'Моя', tagIds: [tagId] },
+  });
+  assert.equal(r.status, 404, 'чужий тег недоступний');
+  r = await call('POST', '/tasks', { body: { projectId: strangerProject, title: 'Моя' } });
+  const strangerTask = r.json.id;
+  token = ownerToken;
+  r = await call('PATCH', `/tasks/${strangerTask}/status`, { body: { status: 'in_progress' } });
+  assert.equal(r.status, 404, 'чужа задача недоступна');
+  r = await call('DELETE', `/projects/${strangerProject}`);
+  assert.equal(r.status, 404, 'чужий проєкт не видаляється');
+  r = await call('GET', '/tasks');
+  assert.ok(
+    r.json.every((task) => task.id !== strangerTask),
+    'чужі задачі не у списку',
+  );
+  ok('ізоляція користувачів: чужий проєкт, тег і задача → 404');
+
   r = await call('GET', '/health', { headers: { 'x-process-id': 'proc-flow-12345' } });
   assert.equal(r.headers['x-process-id'], 'proc-flow-12345');
   const forProcess = logs.filter((line) => line.processId === 'proc-flow-12345');

@@ -74,7 +74,8 @@ export function createServices({ repos }) {
     },
 
     async changeStatus(id, status) {
-      const task = await repos.tasks.findOwned(id, requireUserId());
+      const ownerId = requireUserId();
+      const task = await repos.tasks.findOwned(id, ownerId);
       if (!task) throw new NotFoundError('Задачу не знайдено');
       const distance = Math.abs(STATUS_ORDER.indexOf(status) - STATUS_ORDER.indexOf(task.status));
       if (distance !== 1) {
@@ -83,7 +84,7 @@ export function createServices({ repos }) {
           'INVALID_STATUS_TRANSITION',
         );
       }
-      const updated = await repos.tasks.updateStatus(id, status);
+      const updated = await repos.tasks.updateStatus({ id, ownerId, status });
       logger.info('task_status_changed', { taskId: id, from: task.status, to: status });
       return updated;
     },

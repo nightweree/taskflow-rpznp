@@ -100,7 +100,7 @@ export function createMemoryRepositories({ withSeed = true } = {}) {
         const owned = data.projects.some((p) => p.id === row.projectId && p.ownerId === ownerId);
         return owned ? view(row) : null;
       },
-      async updateStatus(id, status) {
+      async updateStatus({ id, status }) {
         const row = data.tasks.find((task) => task.id === id);
         row.status = status;
         row.updatedAt = now();
