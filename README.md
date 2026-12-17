@@ -11,9 +11,21 @@
 
 ```bash
 npm install          # ставить залежності й вмикає git-hooks (prepare)
-npm run check        # формат, лінт, межі шарів, збірка, smoke-тест
-npm start            # сервер на :3000, GET /health, GET /version
+npm run check        # формат, лінт, межі шарів, збірка, smoke-тест, наскрізний прогін API
+npm start            # сервер на :3000 (DATA_SOURCE=memory за замовчуванням, статичні дані)
 ```
+
+З PostgreSQL:
+
+```bash
+export DATABASE_URL=postgres://taskflow:taskflow@localhost:5432/taskflow
+npm run migrate                      # застосувати migrations/*.sql
+DATA_SOURCE=pg npm run check:flow    # той самий прогін на реальній БД
+DATA_SOURCE=pg npm start
+```
+
+Демо-користувач для режиму `memory`: `demo@taskflow.dev` / `demo-pass-1`.
+У `NODE_ENV=production` потрібен `JWT_SECRET`.
 
 `GIT_SHA=$(git rev-parse HEAD) npm start` — тоді `/version` повертає SHA коміту.
 
@@ -26,6 +38,8 @@ npm start            # сервер на :3000, GET /health, GET /version
 | `src/repositories` | SQL                                                      |
 | `src/db`           | пул з'єднань                                             |
 | `src/config`       | змінні середовища                                        |
+| `src/context`, `src/logger`, `src/errors` | контекст запиту (AsyncLocalStorage), JSON-логер, помилки домену |
+| `migrations/`      | SQL-міграції (`npm run migrate`)                         |
 | `standards/`       | власні стандарти: spec, ADR, Definition of Done, перевірки |
 | `adr/`             | рішення                                                  |
 | `docs/taskN/`      | `spec.md` і `DEFENSE.md` кожного завдання                |
@@ -34,3 +48,4 @@ npm start            # сервер на :3000, GET /health, GET /version
 ## Завдання
 
 - Завдання 1: `docs/task1/spec.md`, `docs/task1/DEFENSE.md`
+- Завдання 2: `docs/task2/spec.md`, `docs/task2/DEFENSE.md`
