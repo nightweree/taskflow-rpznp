@@ -3,7 +3,7 @@
   "testRunner": "command",
   "commandRunner": { "command": "npm run test:unit" },
   "coverageAnalysis": "off",
-  "mutate": ["src/services/tasks.js", "src/services/password.js"],
+  "mutate": ["src/services/tasks.js", "src/services/password.js", "src/db/index.js"],
   "reporters": ["clear-text", "json", "html"],
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
   "htmlReporter": { "fileName": "reports/mutation/index.html" },

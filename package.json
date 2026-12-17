@@ -21,7 +21,7 @@
     "check:flow": "node scripts/flow.mjs",
     "migrate": "node scripts/migrate.mjs",
     "test:unit": "node --test \"test/unit/*.test.js\"",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=src/services/tasks.js --test-coverage-include=src/services/password.js \"test/unit/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=src/services/tasks.js --test-coverage-include=src/services/password.js --test-coverage-include=src/db/index.js \"test/unit/*.test.js\"",
     "mutation": "stryker run",
     "test": "node scripts/test-all.mjs",
     "test:integration": "node --test \"test/integration/*.test.js\"",

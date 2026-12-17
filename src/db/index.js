@@ -24,12 +24,11 @@ const SAFE_FOR_WRITE = new Set(['40001', '40P01', 'ECONNREFUSED']);
 
 const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
 
-export function createDb({ databaseUrl, retryDelayMs = 50 }) {
-  const pool = new pg.Pool({
-    connectionString: databaseUrl,
-    max: 10,
-    connectionTimeoutMillis: 2000,
-  });
+export function createDb({
+  databaseUrl,
+  retryDelayMs = 50,
+  pool = new pg.Pool({ connectionString: databaseUrl, max: 10, connectionTimeoutMillis: 2000 }),
+}) {
   pool.on('error', (error) => logger.error('db_pool_error', { reason: error.message }));
 
   async function withRetry(label, retryable, operation) {
