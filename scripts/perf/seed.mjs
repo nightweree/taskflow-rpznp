@@ -25,20 +25,23 @@ try {
     [userId],
   );
   await client.query(
-    `INSERT INTO tasks (project_id, title, status, priority, due_at, created_at)
-     SELECT (SELECT id FROM projects ORDER BY random() LIMIT 1),
+    `WITH pa AS (SELECT array_agg(id ORDER BY id) AS ids FROM projects)
+     INSERT INTO tasks (project_id, title, status, priority, due_at, created_at)
+     SELECT pa.ids[1 + g % 20],
             'Задача ' || g,
             (ARRAY['todo','in_progress','done'])[1 + floor(random() * 3)::int],
             (ARRAY['low','medium','high'])[1 + floor(random() * 3)::int],
             now() + (g % 90) * interval '1 day',
             now() - (g % 1000) * interval '1 minute'
-       FROM generate_series(1, $1) g`,
+       FROM generate_series(1, $1) g CROSS JOIN pa`,
     [TASKS],
   );
   await client.query(
-    `INSERT INTO task_tags (task_id, tag_id)
-     SELECT t.id, tg.id FROM tasks t
-       CROSS JOIN LATERAL (SELECT id FROM tags ORDER BY random() LIMIT 2) tg
+    `WITH ta AS (SELECT array_agg(id ORDER BY id) AS ids FROM tags),
+          numbered AS (SELECT id, row_number() OVER (ORDER BY id) AS n FROM tasks)
+     INSERT INTO task_tags (task_id, tag_id)
+     SELECT numbered.id, ta.ids[1 + (numbered.n * 7 + k * 53) % 200]
+       FROM numbered CROSS JOIN ta CROSS JOIN generate_series(0, 1) k
      ON CONFLICT DO NOTHING`,
   );
   await client.query('ANALYZE');
