@@ -1,0 +1,3 @@
+#!/bin/sh
+# Перевіряє формат повідомлення коміту (Conventional Commits).
+node scripts/check-commit-msg.mjs "$1"
