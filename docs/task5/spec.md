@@ -42,6 +42,9 @@
 - D8. (додано після перенесення поверх завдання 4) Індекс D7 — у `migrations/index/` як
   `CREATE INDEX CONCURRENTLY IF NOT EXISTS`: раннер E10 читає лише каталоги фаз, а SQL-файл
   поза ними тихо ігнорується. `check:migrations` відхиляє такі файли.
+- D9. (додано після перенесення поверх завдання 4) Docker-образ містить `packages/db-resilient`:
+  джоба CI `docker` не лише збирає образ, а й запускає його з PostgreSQL і чекає `/health` = 200
+  та `/version` = SHA коміту.
 
 ## Поза обсягом
 
