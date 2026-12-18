@@ -48,6 +48,7 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run check:boundaries
+      - run: npm run check:migrations
       - run: npm run build
       - run: npm run test:smoke
       - run: npm run check:flow
