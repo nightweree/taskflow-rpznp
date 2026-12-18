@@ -19,7 +19,8 @@ npm start            # сервер на :3000 (DATA_SOURCE=memory за замо
 
 ```bash
 export DATABASE_URL=postgres://taskflow:taskflow@localhost:5432/taskflow
-npm run migrate                      # застосувати migrations/*.sql
+npm run migrate                      # усі фази: schema, data, index (migrations/README.md)
+SEED_PASSWORD=… npm run seed         # демо-користувач, окремо від міграцій
 DATA_SOURCE=pg npm run check:flow    # той самий прогін на реальній БД
 DATA_SOURCE=pg npm start
 ```
@@ -38,6 +39,22 @@ npm run mutation         # Stryker, звіт у docs/task3/mutation-report.md
 
 `GIT_SHA=$(git rev-parse HEAD) npm start` — тоді `/version` повертає SHA коміту.
 
+## CI/CD і staging (завдання 4)
+
+- CI (`.github/workflows/ci.yml`): на кожен PR і push у `main` — `commits`, `check`, `test`, `docker`.
+- CD (`.github/workflows/cd.yml`): після зеленого CI на `main` образ `ghcr.io/<repo>:<sha>` →
+  deploy hook Render → чекає, доки `GET /version` на staging поверне цей SHA.
+- Контейнер: `schema`-міграції до старту, `data` і `index` у фоні; `/health` = 200 лише з БД.
+
+Одноразове налаштування (робить власник репозиторію):
+
+1. Render → New → Blueprint → цей репозиторій (`render.yaml`). Перед цим: Render → Settings →
+   Container Registry Credentials → `ghcr` (GitHub PAT з `read:packages`).
+2. GitHub → Settings → Secrets → Actions: `RENDER_DEPLOY_HOOK` (Render → сервіс → Settings →
+   Deploy Hook). Variables: `STAGING_URL` (наприклад `https://taskflow-staging.onrender.com`).
+3. GitHub → Settings → Branches → правило для `main`: require PR, require status checks
+   `commits`, `check`, `test`, `docker`.
+
 ## Структура
 
 | Шлях               | Призначення                                              |
@@ -48,7 +65,7 @@ npm run mutation         # Stryker, звіт у docs/task3/mutation-report.md
 | `src/db`           | пул з'єднань                                             |
 | `src/config`       | змінні середовища                                        |
 | `src/context`, `src/logger`, `src/errors` | контекст запиту (AsyncLocalStorage), JSON-логер, помилки домену |
-| `migrations/`      | SQL-міграції (`npm run migrate`)                         |
+| `migrations/`      | SQL-міграції фазами `schema/`, `data/`, `index/`         |
 | `standards/`       | власні стандарти: spec, ADR, Definition of Done, перевірки |
 | `adr/`             | рішення                                                  |
 | `docs/taskN/`      | `spec.md` і `DEFENSE.md` кожного завдання                |
@@ -59,3 +76,4 @@ npm run mutation         # Stryker, звіт у docs/task3/mutation-report.md
 - Завдання 1: `docs/task1/spec.md`, `docs/task1/DEFENSE.md`
 - Завдання 2: `docs/task2/spec.md`, `docs/task2/DEFENSE.md`
 - Завдання 3: `docs/task3/spec.md`, `docs/task3/DEFENSE.md`, `docs/task3/mutation-report.md`
+- Завдання 4: `docs/task4/spec.md`, `docs/task4/DEFENSE.md`
