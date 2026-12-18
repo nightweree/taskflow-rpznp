@@ -26,7 +26,8 @@
     "test": "node scripts/test-all.mjs",
     "test:integration": "node --test \"test/integration/*.test.js\"",
     "test:e2e": "node --test \"test/e2e/*.test.js\"",
-    "check:migrations": "node scripts/check-migrations.mjs"
+    "check:migrations": "node scripts/check-migrations.mjs",
+    "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
     "@fastify/jwt": "^10.2.9",
