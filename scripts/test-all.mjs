@@ -54,7 +54,7 @@ const env = { TEST_DATABASE_URL: databaseUrl, DATABASE_URL: databaseUrl };
 const steps = [
   ['збірка', 'npm', ['run', '-s', 'build']],
   ['міграції', 'npm', ['run', '-s', 'migrate']],
-  ['unit', 'node', ['--test', 'test/unit/*.test.js']],
+  ['unit', 'node', ['--test', 'test/unit/*.test.js', 'packages/db-resilient/test/*.test.js']],
   ['integration', 'node', ['--test', 'test/integration/*.test.js']],
   ['e2e', 'node', ['--test', 'test/e2e/*.test.js']],
 ];
