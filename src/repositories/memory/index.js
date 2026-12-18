@@ -109,13 +109,15 @@ export function createMemoryRepositories({ withSeed = true } = {}) {
         row.updatedAt = now();
         return view(row);
       },
-      async list({ ownerId, projectId, status, tagId }) {
+      async list({ ownerId, projectId, status, tagId, limit = 50, offset = 0 }) {
         const owned = new Set(data.projects.filter((p) => p.ownerId === ownerId).map((p) => p.id));
         return data.tasks
           .filter((task) => owned.has(task.projectId))
           .filter((task) => !projectId || task.projectId === projectId)
           .filter((task) => !status || task.status === status)
           .filter((task) => !tagId || task.tagIds.includes(tagId))
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+          .slice(offset, offset + limit)
           .map(view);
       },
     },

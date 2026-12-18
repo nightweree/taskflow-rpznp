@@ -65,6 +65,8 @@ export default async function taskRoutes(app) {
             projectId: uuid,
             tagId: uuid,
             status: { type: 'string', enum: ['todo', 'in_progress', 'done'] },
+            limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
+            offset: { type: 'integer', minimum: 0, default: 0 },
           },
         },
       },
