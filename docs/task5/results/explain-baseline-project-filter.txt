@@ -1,3 +1,0 @@
-ERROR:  there is no parameter $2
-LINE 12:    WHERE (NULL::uuid IS NULL OR t.id = $2)
-                                                ^
