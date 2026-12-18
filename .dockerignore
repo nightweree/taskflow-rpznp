@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+dist
+reports
+.stryker-tmp
+coverage
+test
+docs
+ai
+adr
+standards
+.env
+.env.*
+*.log
