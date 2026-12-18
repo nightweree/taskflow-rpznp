@@ -13,3 +13,4 @@ standards
 .env
 .env.*
 *.log
+packages/*/test
