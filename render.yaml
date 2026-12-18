@@ -1,0 +1,34 @@
+# Render Blueprint для staging (E5). Сервіс бере готовий образ із GHCR — той самий, що зібрав CD;
+# Render нічого не збирає сам. Деплой запускає лише deploy hook із cd.yml (з imgURL за SHA).
+# Трафік перемикається на нову версію тільки після успішного healthCheckPath (E9).
+services:
+  - type: web
+    name: taskflow-staging
+    runtime: image
+    image:
+      url: ghcr.io/nightweree/taskflow-rpznp:staging
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    healthCheckPath: /health
+    plan: free
+    region: frankfurt
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_SOURCE
+        value: pg
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: taskflow-staging-db
+          property: connectionString
+
+databases:
+  - name: taskflow-staging-db
+    plan: free
+    region: frankfurt
+    databaseName: taskflow
+    user: taskflow
+    postgresMajorVersion: '16'
