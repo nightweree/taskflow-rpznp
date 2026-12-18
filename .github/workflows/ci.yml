@@ -82,6 +82,18 @@ jobs:
   docker:
     name: docker
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: taskflow
+          POSTGRES_PASSWORD: taskflow
+          POSTGRES_DB: taskflow_smoke
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskflow -d taskflow_smoke"
+          --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -89,5 +101,19 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: false
+          load: true
+          tags: taskflow:ci
           build-args: GIT_SHA=${{ github.sha }}
+      - name: Smoke-запуск образу (D9)
+        run: |
+          docker run -d --name app --network host \
+            -e PORT=3000 -e DATA_SOURCE=pg -e JWT_SECRET=ci-only \
+            -e DATABASE_URL=postgres://taskflow:taskflow@127.0.0.1:55432/taskflow_smoke \
+            taskflow:ci
+          for i in $(seq 1 30); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/health)" = 200 ] && break
+            sleep 1
+          done
+          docker logs app
+          curl --fail -s localhost:3000/health
+          test "$(curl -s localhost:3000/version)" = "{\"sha\":\"${{ github.sha }}\"}"
