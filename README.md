@@ -55,6 +55,7 @@ node scripts/perf/top.mjs reports/cpu-profile/my-profile/<файл>.cpuprofile  
 - CI (`.github/workflows/ci.yml`): на кожен PR і push у `main` — `commits`, `check`, `test`, `docker`.
 - CD (`.github/workflows/cd.yml`): після зеленого CI на `main` образ `ghcr.io/<repo>:<sha>` →
   deploy hook Render → чекає, доки `GET /version` на staging поверне цей SHA.
+- CI-джоба `docker` запускає зібраний образ із PostgreSQL і перевіряє `/health` та `/version`.
 - Контейнер: `schema`-міграції до старту, `data` і `index` у фоні; `/health` = 200 лише з БД.
 
 Одноразове налаштування (робить власник репозиторію):
