@@ -34,6 +34,17 @@ npm run coverage         # покриття гілок критичних мод
 npm run mutation         # Stryker, звіт у docs/task3/mutation-report.md
 ```
 
+Навантаження (завдання 5; потрібна PostgreSQL, `DATABASE_URL` на окрему БД — `perf:seed` її очищає):
+
+```bash
+npm run migrate && npm run perf:seed     # 50 000 задач
+npm run load -- --label my-run           # autocannon, результат у docs/task5/results/my-run.json
+npm run profile -- --label my-profile    # те саме з node --cpu-prof (reports/cpu-profile/)
+node scripts/perf/top.mjs reports/cpu-profile/my-profile/<файл>.cpuprofile   # топ функцій
+```
+
+`GET /tasks` пагінується: `?limit=50&offset=0` (limit 1–200).
+
 Демо-користувач для режиму `memory`: `demo@taskflow.dev` / `demo-pass-1`.
 У `NODE_ENV=production` потрібен `JWT_SECRET`.
 
@@ -57,19 +68,20 @@ npm run mutation         # Stryker, звіт у docs/task3/mutation-report.md
 
 ## Структура
 
-| Шлях               | Призначення                                              |
-| ------------------ | -------------------------------------------------------- |
-| `src/routes`       | HTTP-шар                                                 |
-| `src/services`     | бізнес-операції                                          |
-| `src/repositories` | SQL                                                      |
-| `src/db`           | пул з'єднань                                             |
-| `src/config`       | змінні середовища                                        |
-| `src/context`, `src/logger`, `src/errors` | контекст запиту (AsyncLocalStorage), JSON-логер, помилки домену |
-| `migrations/`      | SQL-міграції фазами `schema/`, `data/`, `index/`         |
-| `standards/`       | власні стандарти: spec, ADR, Definition of Done, перевірки |
-| `adr/`             | рішення                                                  |
-| `docs/taskN/`      | `spec.md` і `DEFENSE.md` кожного завдання                |
-| `ai/`              | слід роботи з AI                                         |
+| Шлях                                      | Призначення                                                       |
+| ----------------------------------------- | ----------------------------------------------------------------- |
+| `src/routes`                              | HTTP-шар                                                          |
+| `src/services`                            | бізнес-операції                                                   |
+| `src/repositories`                        | SQL                                                               |
+| `src/db`                                  | адаптер: збирає пул, логер і помилки для `@taskflow/db-resilient` |
+| `packages/db-resilient`                   | бібліотека ретраїв БД (свій `package.json`, `index.d.ts`)         |
+| `src/config`                              | змінні середовища                                                 |
+| `src/context`, `src/logger`, `src/errors` | контекст запиту (AsyncLocalStorage), JSON-логер, помилки домену   |
+| `migrations/`                             | SQL-міграції фазами `schema/`, `data/`, `index/`                  |
+| `standards/`                              | власні стандарти: spec, ADR, Definition of Done, перевірки        |
+| `adr/`                                    | рішення                                                           |
+| `docs/taskN/`                             | `spec.md` і `DEFENSE.md` кожного завдання                         |
+| `ai/`                                     | слід роботи з AI                                                  |
 
 ## Завдання
 
@@ -77,3 +89,4 @@ npm run mutation         # Stryker, звіт у docs/task3/mutation-report.md
 - Завдання 2: `docs/task2/spec.md`, `docs/task2/DEFENSE.md`
 - Завдання 3: `docs/task3/spec.md`, `docs/task3/DEFENSE.md`, `docs/task3/mutation-report.md`
 - Завдання 4: `docs/task4/spec.md`, `docs/task4/DEFENSE.md`
+- Завдання 5: `docs/task5/spec.md`, `docs/task5/DEFENSE.md`, `docs/task5/results/`, ADR 0009, 0010
