@@ -194,3 +194,20 @@ test('недоступна БД → 503 DATA_SOURCE_UNAVAILABLE, а не 500', a
     await broken.stop();
   }
 });
+
+test('E9: /health — 200 з робочою БД і 503, коли БД недоступна', async () => {
+  const up = await startServer();
+  try {
+    assert.equal((await fetch(`${up.baseUrl}/health`)).status, 200);
+  } finally {
+    await up.stop();
+  }
+  const down = await startServer({ databaseUrl: 'postgres://taskflow@127.0.0.1:1/none' });
+  try {
+    const response = await fetch(`${down.baseUrl}/health`);
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error.code, 'DATA_SOURCE_UNAVAILABLE');
+  } finally {
+    await down.stop();
+  }
+});

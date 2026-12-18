@@ -25,6 +25,9 @@ export function createMemoryRepositories({ withSeed = true } = {}) {
   }
 
   return {
+    system: {
+      async ping() {},
+    },
     users: {
       async create({ email, passwordHash }) {
         if (data.users.some((user) => user.email === email)) {
