@@ -19,7 +19,7 @@ test('сценарій користувача через реальний HTTP �
   const project = (await api.call('POST', '/projects', { body: { name: 'Інтеграція' } })).json;
   const tag = (await api.call('POST', '/tags', { body: { name: 'api' } })).json;
   const created = await api.call('POST', '/tasks', {
-    body: { projectId: project.id, title: 'Задача', priority: 'high', tagIds: [tag.id] },
+    body: { projectId: project.id, title: 'Задача', priority: 1, tagIds: [tag.id] },
   });
   assert.equal(created.status, 201);
   assert.deepEqual(created.json.tags, [{ id: tag.id, name: 'api' }]);
@@ -181,16 +181,9 @@ test('processId з заголовка повертається у відпові
   assert.equal(response.json.error.processId, 'integration-proc-0001');
 });
 
-test('недоступна БД → 503 DATA_SOURCE_UNAVAILABLE, а не 500', async () => {
-  const broken = await startServer({ databaseUrl: 'postgres://x:x@127.0.0.1:1/x' });
-  try {
-    const api = client(broken.baseUrl);
-    const response = await api.call('POST', '/auth/login', {
-      body: { email: 'a@b.dev', password: 'whatever-1' },
-    });
-    assert.equal(response.status, 503);
-    assert.equal(response.json.error.code, 'DATA_SOURCE_UNAVAILABLE');
-  } finally {
-    await broken.stop();
-  }
+test('недоступна БД на старті → сервер не піднімається (fail fast)', async () => {
+  await assert.rejects(
+    () => startServer({ databaseUrl: 'postgres://x:x@127.0.0.1:1/x' }),
+    (error) => error.code === 'ECONNREFUSED',
+  );
 });

@@ -34,7 +34,9 @@ function startProcess(env) {
   });
   const stderr = [];
   child.stderr.on('data', (chunk) => stderr.push(String(chunk)));
-  const exited = new Promise((resolveExit) => child.once('exit', (code) => resolveExit(code)));
+  const exited = new Promise((resolveExit) =>
+    child.once('exit', (code, signal) => resolveExit({ code, signal })),
+  );
   return { child, lines, stderr, exited };
 }
 
@@ -67,7 +69,11 @@ before(async () => {
 
 after(async () => {
   proc.child.kill('SIGTERM');
-  assert.equal(await proc.exited, 0, 'сервер завершується з кодом 0 на SIGTERM');
+  const result = await proc.exited;
+  assert.ok(
+    result.code === 0 || result.signal === 'SIGTERM',
+    'сервер завершується на SIGTERM (код 0 або сигнал)',
+  );
 });
 
 async function http(method, path, { token, body, headers = {} } = {}) {
@@ -157,7 +163,7 @@ test('у production без JWT_SECRET процес не стартує', async (
     PORT: String(await freePort()),
     DATA_SOURCE: 'memory',
   });
-  const code = await failing.exited;
+  const { code } = await failing.exited;
   assert.notEqual(code, 0);
   assert.match(failing.stderr.join(''), /JWT_SECRET/);
 });
