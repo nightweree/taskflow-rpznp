@@ -9,4 +9,6 @@
 | Формат коміту    | `scripts/check-commit-msg.mjs` | commit-msg hook            |
 | Збірка           | `npm run build`           | pre-push, `npm run check`       |
 | Smoke-тест       | `npm run test:smoke`      | pre-push, `npm run check`       |
+| Docker-збірка    | `docker compose build`    | перед передачею, `npm run check` у контейнері |
+| Docker-перевірка | `docker compose run --rm app npm run check` | перед передачею |
 | Чистота репо     | `.gitignore` + огляд      | перед здачею                    |
