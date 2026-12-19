@@ -1,7 +1,7 @@
 // Навантажувальний тест на реально запущеному сервері (окремий процес, DATA_SOURCE=pg).
 // Використання: node scripts/perf/load.mjs [--label назва] [--profile]
 import autocannon from 'autocannon';
-import { spawn, execSync } from 'node:child_process';
+import { execFileSync, execSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
@@ -23,6 +23,7 @@ const port = await new Promise((resolvePort) => {
 });
 const base = `http://127.0.0.1:${port}`;
 const profDir = resolve(root, 'reports', 'cpu-profile', label);
+mkdirSync(profDir, { recursive: true });
 
 const server = spawn(
   process.execPath,
@@ -48,13 +49,25 @@ server.stdout.on('data', (chunk) => {
 for (let i = 0; i < 100 && !started; i += 1) await new Promise((r) => setTimeout(r, 100));
 if (!started) throw new Error('Сервер не стартував');
 
-const procStat = () => {
+const usage = () => {
+  if (process.platform === 'win32') {
+    const script = `$p=Get-Process -Id ${server.pid} -ErrorAction Stop; Write-Output "$($p.TotalProcessorTime.Ticks) $($p.WorkingSet64)"`;
+    const [ticks, bytes] = execFileSync(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-Command', script],
+      { encoding: 'utf8' },
+    )
+      .trim()
+      .split(/\s+/)
+      .map(Number);
+    return { cpuSeconds: ticks / 10_000_000, rssMb: Math.round(bytes / 1024 / 1024) };
+  }
   const fields = readFileSync(`/proc/${server.pid}/stat`, 'utf8').split(' ');
-  return (Number(fields[13]) + Number(fields[14])) / 100; // секунди CPU
-};
-const rssMb = () => {
-  const line = readFileSync(`/proc/${server.pid}/status`, 'utf8').match(/VmRSS:\s+(\d+) kB/);
-  return Math.round(Number(line[1]) / 1024);
+  const status = readFileSync(`/proc/${server.pid}/status`, 'utf8');
+  return {
+    cpuSeconds: (Number(fields[13]) + Number(fields[14])) / 100,
+    rssMb: Math.round(Number(status.match(/VmRSS:\s+(\d+) kB/)[1]) / 1024),
+  };
 };
 
 async function json(method, path, body, token) {
@@ -117,15 +130,15 @@ try {
   ];
 
   for (const [name, request] of scenarios) {
-    const rssBefore = rssMb();
-    const cpuBefore = procStat();
+    const before = usage();
     const run = await autocannon({
       url: base,
       connections: CONNECTIONS,
       duration: DURATION,
       requests: [request],
     });
-    const cpuSeconds = procStat() - cpuBefore;
+    const after = usage();
+    const cpuSeconds = after.cpuSeconds - before.cpuSeconds;
     results.scenarios[name] = {
       reqPerSec: Math.round(run.requests.average),
       latencyMs: {
@@ -140,8 +153,8 @@ try {
       mbPerSec: Number((run.throughput.average / 1024 / 1024).toFixed(1)),
       avgResponseKb: Number((run.throughput.total / Math.max(run['2xx'], 1) / 1024).toFixed(1)),
       cpuPercentOfOneCore: Math.round((cpuSeconds / DURATION) * 100),
-      rssMbBefore: rssBefore,
-      rssMbAfter: rssMb(),
+      rssMbBefore: before.rssMb,
+      rssMbAfter: after.rssMb,
     };
     const s = results.scenarios[name];
     console.log(

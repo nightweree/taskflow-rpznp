@@ -21,6 +21,10 @@ try {
     [userId],
   );
   await client.query(
+    'INSERT INTO project_members (project_id, user_id) SELECT id, $1 FROM projects',
+    [userId],
+  );
+  await client.query(
     "INSERT INTO tags (owner_id, name) SELECT $1, 'тег-' || g FROM generate_series(1, 200) g",
     [userId],
   );
@@ -29,8 +33,8 @@ try {
      INSERT INTO tasks (project_id, title, status, priority, due_at, created_at)
      SELECT pa.ids[1 + g % 20],
             'Задача ' || g,
-            (ARRAY['todo','in_progress','done'])[1 + floor(random() * 3)::int],
-            (ARRAY['low','medium','high'])[1 + floor(random() * 3)::int],
+            (ARRAY['todo','in_progress','review','done','cancelled'])[1 + floor(random() * 5)::int],
+            (1 + floor(random() * 3)::int),
             now() + (g % 90) * interval '1 day',
             now() - (g % 1000) * interval '1 minute'
        FROM generate_series(1, $1) g CROSS JOIN pa`,
