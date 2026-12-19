@@ -33,14 +33,15 @@ const mapTask = (row) => ({
   tags: row.tags ?? [],
 });
 
-// Один запит повертає задачі разом із тегами (без N+1). NULL-параметр вимикає фільтр.
+// Один запит повертає задачі разом із тегами (без N+1). Доступ — лише для учасників проєкту.
 // Спочатку відбираємо сторінку задач, і лише потім приєднуємо теги (D7):
-// агрегація тегів виконується для <= limit рядків, а не для всіх задач власника.
+// агрегація тегів виконується для <= limit рядків, а не для всіх доступних задач.
 const SELECT_TASKS = `
   WITH page AS (
     SELECT t.*
       FROM tasks t
-      JOIN projects p ON p.id = t.project_id AND p.owner_id = $1
+      JOIN projects p ON p.id = t.project_id
+      JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = $1
      WHERE ($2::uuid IS NULL OR t.id = $2)
        AND ($3::uuid IS NULL OR t.project_id = $3)
        AND ($4::text IS NULL OR t.status = $4)
@@ -61,10 +62,10 @@ const SELECT_TASKS = `
    ORDER BY page.created_at, page.id`;
 
 export function createPgRepositories(db) {
-  const selectTasks = (client, { ownerId, id, projectId, status, tagId, limit = 50, offset = 0 }) =>
+  const selectTasks = (client, { userId, id, projectId, status, tagId, limit = 50, offset = 0 }) =>
     client
       .query(SELECT_TASKS, [
-        ownerId,
+        userId,
         id ?? null,
         projectId ?? null,
         status ?? null,
@@ -106,16 +107,26 @@ export function createPgRepositories(db) {
 
     projects: {
       async create({ ownerId, name }) {
-        const { rows } = await db.write(
-          'INSERT INTO projects (owner_id, name) VALUES ($1, $2) RETURNING *',
-          [ownerId, name],
-        );
-        return mapProject(rows[0]);
+        return db.transaction(async (tx) => {
+          const { rows } = await tx.query(
+            'INSERT INTO projects (owner_id, name) VALUES ($1, $2) RETURNING *',
+            [ownerId, name],
+          );
+          await tx.query('INSERT INTO project_members (project_id, user_id) VALUES ($1, $2)', [
+            rows[0].id,
+            ownerId,
+          ]);
+          return mapProject(rows[0]);
+        });
       },
-      async listByOwner(ownerId) {
+      async listForUser(userId) {
         const { rows } = await db.read(
-          'SELECT * FROM projects WHERE owner_id = $1 ORDER BY created_at, id',
-          [ownerId],
+          `SELECT p.*
+             FROM projects p
+             JOIN project_members pm ON pm.project_id = p.id
+            WHERE pm.user_id = $1
+            ORDER BY p.created_at, p.id`,
+          [userId],
         );
         return rows.map(mapProject);
       },
@@ -125,6 +136,73 @@ export function createPgRepositories(db) {
           ownerId,
         ]);
         return rows[0] ? mapProject(rows[0]) : null;
+      },
+      async findAccessible(id, userId) {
+        const { rows } = await db.read(
+          `SELECT p.*
+             FROM projects p
+             JOIN project_members pm ON pm.project_id = p.id
+            WHERE p.id = $1 AND pm.user_id = $2`,
+          [id, userId],
+        );
+        return rows[0] ? mapProject(rows[0]) : null;
+      },
+      async isMember(projectId, userId) {
+        const { rowCount } = await db.read(
+          'SELECT 1 FROM project_members WHERE project_id = $1 AND user_id = $2',
+          [projectId, userId],
+        );
+        return rowCount > 0;
+      },
+      async addMember({ projectId, userId }) {
+        const { rows } = await db.write(
+          `INSERT INTO project_members (project_id, user_id)
+           VALUES ($1, $2)
+           ON CONFLICT (project_id, user_id) DO NOTHING
+           RETURNING project_id, user_id, joined_at`,
+          [projectId, userId],
+        );
+        if (rows.length === 0) {
+          throw new ConflictError('Користувач уже є учасником проєкту', 'ALREADY_MEMBER');
+        }
+        return {
+          projectId: rows[0].project_id,
+          userId: rows[0].user_id,
+          joinedAt: iso(rows[0].joined_at),
+        };
+      },
+      async listMembers(projectId) {
+        const { rows } = await db.read(
+          `SELECT u.id, u.email, pm.joined_at
+             FROM project_members pm
+             JOIN users u ON u.id = pm.user_id
+            WHERE pm.project_id = $1
+            ORDER BY pm.joined_at, u.email`,
+          [projectId],
+        );
+        return rows.map((row) => ({
+          id: row.id,
+          email: row.email,
+          joinedAt: iso(row.joined_at),
+        }));
+      },
+      async getProgress(projectId) {
+        const { rows } = await db.read(
+          `SELECT count(*) FILTER (WHERE status = 'done') AS done,
+                  count(*) FILTER (WHERE status <> 'cancelled') AS total,
+                  count(*) FILTER (WHERE status = 'cancelled') AS cancelled
+             FROM tasks
+            WHERE project_id = $1`,
+          [projectId],
+        );
+        const done = Number(rows[0].done);
+        const total = Number(rows[0].total);
+        return {
+          done,
+          total,
+          percent: total === 0 ? 0 : Math.round((done / total) * 100),
+          cancelled: Number(rows[0].cancelled),
+        };
       },
       async remove(id) {
         await db.write('DELETE FROM projects WHERE id = $1', [id]);
@@ -163,7 +241,7 @@ export function createPgRepositories(db) {
     },
 
     tasks: {
-      createWithTags({ task, tagIds, idempotency }) {
+      createWithTags({ task, tagIds, idempotency, actorId }) {
         return db.transaction(async (tx) => {
           if (idempotency) {
             const claimed = await tx.query(
@@ -199,10 +277,7 @@ export function createPgRepositories(db) {
             );
           }
 
-          const owner = await tx.query('SELECT owner_id FROM projects WHERE id = $1', [
-            task.projectId,
-          ]);
-          const [created] = await selectTasks(tx, { ownerId: owner.rows[0].owner_id, id: taskId });
+          const [created] = await selectTasks(tx, { userId: actorId, id: taskId });
 
           if (idempotency) {
             await tx.query(
@@ -215,25 +290,31 @@ export function createPgRepositories(db) {
         });
       },
 
-      async findOwned(id, ownerId) {
-        const [task] = await selectTasks({ query: db.read }, { ownerId, id });
+      async findAccessible(id, userId) {
+        const [task] = await selectTasks({ query: db.read }, { userId, id });
         return task ?? null;
       },
 
-      async updateStatus({ id, ownerId, status }) {
-        await db.write('UPDATE tasks SET status = $2, updated_at = now() WHERE id = $1', [
-          id,
-          status,
-        ]);
-        const [task] = await selectTasks({ query: db.read }, { ownerId, id });
-        return task;
+      async updateStatus({ id, userId, status, from }) {
+        const { rows } = await db.write(
+          `UPDATE tasks t
+              SET status = $3, updated_at = now()
+            WHERE t.id = $1
+              AND t.status = $4
+              AND EXISTS (
+                SELECT 1 FROM project_members pm
+                 WHERE pm.project_id = t.project_id AND pm.user_id = $2
+              )
+            RETURNING t.id`,
+          [id, userId, status, from],
+        );
+        if (rows.length === 0) return null;
+        const [task] = await selectTasks({ query: db.read }, { userId, id });
+        return task ?? null;
       },
 
-      list({ ownerId, projectId, status, tagId, limit, offset }) {
-        return selectTasks(
-          { query: db.read },
-          { ownerId, projectId, status, tagId, limit, offset },
-        );
+      list({ userId, projectId, status, tagId, limit, offset }) {
+        return selectTasks({ query: db.read }, { userId, projectId, status, tagId, limit, offset });
       },
     },
   };

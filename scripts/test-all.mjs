@@ -1,6 +1,7 @@
 // Одна команда для всіх тестів: БД (контейнер або TEST_DATABASE_URL) → збірка → міграції →
 // unit → integration → e2e → прибирання. Код виходу ненульовий, якщо щось упало.
 import { spawnSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -51,12 +52,21 @@ if (!databaseUrl) {
 
 const env = { TEST_DATABASE_URL: databaseUrl, DATABASE_URL: databaseUrl };
 
+const testsIn = (dir) =>
+  readdirSync(resolve(root, dir))
+    .filter((file) => file.endsWith('.test.js'))
+    .map((file) => resolve(root, dir, file));
+
 const steps = [
-  ['збірка', 'npm', ['run', '-s', 'build']],
-  ['міграції', 'npm', ['run', '-s', 'migrate']],
-  ['unit', 'node', ['--test', 'test/unit/*.test.js', 'packages/db-resilient/test/*.test.js']],
-  ['integration', 'node', ['--test', 'test/integration/*.test.js']],
-  ['e2e', 'node', ['--test', 'test/e2e/*.test.js']],
+  ['збірка', process.execPath, [resolve(root, 'scripts/build.mjs')]],
+  ['міграції', process.execPath, [resolve(root, 'scripts/migrate.mjs')]],
+  [
+    'unit',
+    process.execPath,
+    ['--test', ...testsIn('test/unit'), ...testsIn('packages/db-resilient/test')],
+  ],
+  ['integration', process.execPath, ['--test', ...testsIn('test/integration')]],
+  ['e2e', process.execPath, ['--test', ...testsIn('test/e2e')]],
 ];
 
 for (const [name, command, args] of steps) {

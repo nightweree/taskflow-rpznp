@@ -1,15 +1,13 @@
-# Render Blueprint для staging (E5). Сервіс бере готовий образ із GHCR — той самий, що зібрав CD;
-# Render нічого не збирає сам. Деплой запускає лише deploy hook із cd.yml (з imgURL за SHA).
-# Трафік перемикається на нову версію тільки після успішного healthCheckPath (E9).
+# Render Blueprint для staging. Render сам збирає образ із Dockerfile після пушу в main.
+# healthCheckPath=/health не пропускає нову версію без робочої БД. CD перевіряє /version.
 services:
   - type: web
     name: taskflow-staging
-    runtime: image
-    image:
-      url: ghcr.io/nightweree/taskflow-rpznp:staging
-      creds:
-        fromRegistryCreds:
-          name: ghcr
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    branch: main
+    autoDeployTrigger: commit
     healthCheckPath: /health
     plan: free
     region: frankfurt

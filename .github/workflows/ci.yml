@@ -1,5 +1,5 @@
-# CI (E3): кожен PR і кожен push у main. Ці джоби — required checks у branch protection (E4).
-# Секретів і доступу до БД staging тут немає: лише тимчасовий PostgreSQL-сервіс.
+# CI: кожен PR і кожен push у main. Джоби commits, check, test, docker — required checks.
+# Секретів і доступу до staging/prod БД тут немає: лише тимчасовий PostgreSQL-сервіс.
 name: ci
 
 on:
@@ -45,13 +45,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run check:boundaries
-      - run: npm run check:migrations
-      - run: npm run build
-      - run: npm run test:smoke
-      - run: npm run check:flow
+      - run: npm run check
 
   test:
     name: test
@@ -97,7 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Збірка образу (без публікації)
+      - name: Збірка production-образу
         uses: docker/build-push-action@v6
         with:
           context: .

@@ -8,8 +8,9 @@ const createBody = {
   additionalProperties: false,
   properties: {
     projectId: uuid,
+    assigneeId: uuid,
     title: { type: 'string', minLength: 1, maxLength: 200 },
-    priority: { type: 'string', enum: ['low', 'medium', 'high'] },
+    priority: { type: 'integer', enum: [1, 2, 3] },
     dueAt: { type: 'string', format: 'date-time' },
     tagIds: { type: 'array', items: uuid, maxItems: 20 },
   },
@@ -47,7 +48,12 @@ export default async function taskRoutes(app) {
           type: 'object',
           required: ['status'],
           additionalProperties: false,
-          properties: { status: { type: 'string', enum: ['todo', 'in_progress', 'done'] } },
+          properties: {
+            status: {
+              type: 'string',
+              enum: ['todo', 'in_progress', 'review', 'done', 'cancelled'],
+            },
+          },
         },
       },
     },
@@ -64,7 +70,10 @@ export default async function taskRoutes(app) {
           properties: {
             projectId: uuid,
             tagId: uuid,
-            status: { type: 'string', enum: ['todo', 'in_progress', 'done'] },
+            status: {
+              type: 'string',
+              enum: ['todo', 'in_progress', 'review', 'done', 'cancelled'],
+            },
             limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
             offset: { type: 'integer', minimum: 0, default: 0 },
           },

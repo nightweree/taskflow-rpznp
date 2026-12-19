@@ -1,41 +1,44 @@
 # spec — Завдання 4: CI/CD і розгортання
 
-**Намір.** Кожна зміна перевіряється автоматично, брудний PR не можна змерджити, а коміт у `main`
-сам доїжджає на стейдж, доступний з інтернету. Рішення студента: `ai/04-task4-intent.md`.
+**Намір.** Кожна зміна перевіряється автоматично, брудний PR не можна змерджити, а коміт у
+`main` сам доїжджає на публічний staging. Рішення студента: `ai/08-task4-recovery.md`.
 Попередні spec: `docs/task1`–`docs/task3`.
 
-## Компоненти й межі
+## Компоненти
 
-| Компонент                  | Що робить                                                                   | Доступ                               |
-| -------------------------- | --------------------------------------------------------------------------- | ------------------------------------ |
-| `.github/workflows/ci.yml` | PR і push у `main`: коміти, формат, лінт, межі, збірка, тести, docker build | тестова БД-сервіс, без секретів      |
-| `.github/workflows/cd.yml` | після зеленого CI на `main`: образ у GHCR, deploy hook Render               | `GITHUB_TOKEN`, `RENDER_DEPLOY_HOOK` |
-| `Dockerfile`               | образ застосунку, міграції при старті контейнера                            | —                                    |
-| Render (staging)           | тягне образ за SHA, запускає, перемикає трафік після healthcheck            | БД staging                           |
+| Компонент | Що робить | Доступ |
+| --- | --- | --- |
+| `.github/workflows/ci.yml` | PR і push у `main`: `commits`, `check`, `test`, `docker` | тимчасова тестова БД, без секретів |
+| `.github/workflows/cd.yml` | після push у `main` опитує публічний `/version` і `/health` | лише `vars.STAGING_URL` |
+| `render.yaml` | Render збирає `Dockerfile` з `main`, створює PostgreSQL, health check `/health` | Render runtime і БД staging |
+| `Dockerfile` | multi-stage: `dev` для перевірок, `runtime` без dev-залежностей, entrypoint із міграціями | — |
+| `migrations/{schema,data,index}` | фази міграцій; seed окремо | — |
 
-## Критерії прийняття
+## Критерії приймання
 
-- E1. `Dockerfile`: без dev-залежностей, процес не від root, в образі немає `.git`, `.env`, тестів.
-- E2. Контейнер при старті застосовує міграції тим самим раннером, що й локально; якщо міграція
-  впала, сервер не стартує. Той самий механізм на staging і prod.
-- E3. CI на PR і push у `main`: conventional commits (лише PR), `format:check`, `lint`,
-  `check:boundaries`, `build`, `npm test` з PostgreSQL-сервісом, `docker build`.
-- E4. Мердж у `main` заблоковано без зеленого CI (branch protection, required checks).
-- E5. CD: після зеленого CI на `main` образ публікується в GHCR з тегом SHA, Render отримує deploy
-  hook з цим образом. Раннер CI не має доступу до БД staging/prod; SSH з Actions немає.
-- E6. `GET /version` на стейджі повертає SHA задеплоєного коміту; CD чекає, доки він не збіжеться.
-- E7. Аудит: CI справді падає на навмисно зламаному PR (докази — посилання на прогін).
-- E8. Критерії A–C (`npm run check`, `npm test`) лишаються чинними.
-- E9. Нова версія не отримує трафік, доки не готова: `GET /health` відповідає 200 лише коли
-  працює БД; інакше 503. Render перемикає трафік тільки після 200, до того працює стара версія.
-- E10. Міграції — окремі фази в `migrations/<фаза>/`: `schema` (блокуюча, до старту сервера,
-  `lock_timeout` 5 с), `data` і `index` (неблокуючі, у фоні після старту, без таймауту; індекси
-  лише `CONCURRENTLY`). Seed — окрема команда `npm run seed`, не в контейнері.
-- E11. Два раннери одночасно (дві репліки, рестарт під час деплою) не застосовують міграцію
-  двічі: фаза бере `pg_advisory_lock`.
-- E12. Під час blue-green стара версія працює на новій схемі, тому schema-міграції лише
-  додають (expand): `DROP`, `RENAME`, зміна типу колонки заборонені й ловляться
-  `npm run check:migrations` у CI.
+- E1. `Dockerfile`: production-стадія без dev-залежностей, процес не від root, в образі немає
+  `.git`, `.env`, тестів; `dev`-стадія обслуговує локальний `docker compose`.
+- E2. Контейнер при старті застосовує schema-міграції тим самим раннером, що й локально; якщо
+  schema впала, сервер не стартує. Той самий entrypoint на staging і prod.
+- E3. CI на PR і push у `main`: `commits` перевіряє Conventional Commits, `check` — `npm run check`,
+  `test` — `npm test` із PostgreSQL, `docker` — збірку production-образу.
+- E4. Мердж у `main` без зеленого CI заблоковано branch protection: обов’язкові PR і required
+  checks `commits`, `check`, `test`, `docker`; direct push заборонено навіть адміністратору.
+- E5. CD: після push у `main` Render сам збирає `Dockerfile` (`autoDeployTrigger: commit`) і
+  деплоить `taskflow-staging`; `.github/workflows/cd.yml` запускається на `main`, секретів БД
+  і SSH не має, до 20 хв чекає `/version` == SHA коміту та `/health` == 200.
+- E6. `GET /version` на staging повертає SHA задеплоєного коміту; e2e перевіряє його на
+  зібраному сервері.
+- E7. Аудит: є реальний червоний прогін CI на PR із навмисним порушенням та посилання на
+  зелений прогін; branch protection видно в налаштуваннях.
+- E8. Критерії A–C (`npm run check`, `npm test`, мутаційний звіт) лишаються чинними.
+- E9. `/health` віддає 200 лише коли БД працює; інакше 503 `DATA_SOURCE_UNAVAILABLE`. Render
+  перемикає трафік на нову версію лише після успішного health check, до того працює стара.
+- E10. Міграції — окремі фази: `schema` (до старту, `lock_timeout` 5 с), `data` й `index` (у
+  фоні, без таймауту; індекси лише `CONCURRENTLY`). Seed — окремо `npm run seed`, не в образі.
+- E11. Паралельні раннери не застосовують файл двічі: кожна фаза бере `pg_advisory_lock`.
+- E12. Стара версія працює на новій схемі під час blue-green, тому schema-міграції лише
+  expand; `DROP`, `RENAME`, зміна типу заборонені й ловляться `npm run check:migrations`.
 
 ## Поза обсягом
 

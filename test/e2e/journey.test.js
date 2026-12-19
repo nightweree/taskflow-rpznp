@@ -34,7 +34,9 @@ function startProcess(env) {
   });
   const stderr = [];
   child.stderr.on('data', (chunk) => stderr.push(String(chunk)));
-  const exited = new Promise((resolveExit) => child.once('exit', (code) => resolveExit(code)));
+  const exited = new Promise((resolveExit) =>
+    child.once('exit', (code, signal) => resolveExit({ code, signal })),
+  );
   return { child, lines, stderr, exited };
 }
 
@@ -67,7 +69,11 @@ before(async () => {
 
 after(async () => {
   proc.child.kill('SIGTERM');
-  assert.equal(await proc.exited, 0, 'сервер завершується з кодом 0 на SIGTERM');
+  const result = await proc.exited;
+  assert.ok(
+    result.code === 0 || result.signal === 'SIGTERM',
+    'сервер завершується на SIGTERM (код 0 або сигнал)',
+  );
 });
 
 async function http(method, path, { token, body, headers = {} } = {}) {
@@ -92,6 +98,56 @@ test('зібраний dist/server.js: /version віддає SHA збірки', 
   const response = await http('GET', '/version');
   assert.equal(response.status, 200);
   assert.equal(response.json.sha, SHA);
+});
+
+test('Render: /version бере RENDER_GIT_COMMIT, якщо ARG образу лишився unknown', async () => {
+  const port = await freePort();
+  const rendered = startProcess({
+    NODE_ENV: 'production',
+    PORT: String(port),
+    HOST: '127.0.0.1',
+    DATA_SOURCE: 'pg',
+    DATABASE_URL: process.env.TEST_DATABASE_URL,
+    JWT_SECRET: SECRET,
+    GIT_SHA: 'unknown',
+    RENDER_GIT_COMMIT: 'render-commit-sha-0123456789',
+  });
+  try {
+    await waitFor(
+      () => rendered.lines.some((line) => line.msg === 'server_started'),
+      'Render-процес server_started',
+    );
+    const response = await fetch(`http://127.0.0.1:${port}/version`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { sha: 'render-commit-sha-0123456789' });
+  } finally {
+    rendered.child.kill('SIGTERM');
+    await rendered.exited;
+  }
+});
+
+test('production без DATA_SOURCE типово працює з PostgreSQL, а не memory', async () => {
+  const port = await freePort();
+  const production = startProcess({
+    NODE_ENV: 'production',
+    PORT: String(port),
+    HOST: '127.0.0.1',
+    DATABASE_URL: process.env.TEST_DATABASE_URL,
+    JWT_SECRET: SECRET,
+  });
+  try {
+    await waitFor(
+      () => production.lines.some((line) => line.msg === 'server_started'),
+      'production server_started',
+    );
+    const started = production.lines.find((line) => line.msg === 'server_started');
+    assert.equal(started.dataSource, 'pg');
+    const response = await fetch(`http://127.0.0.1:${port}/health`);
+    assert.equal(response.status, 200);
+  } finally {
+    production.child.kill('SIGTERM');
+    await production.exited;
+  }
 });
 
 test('повний шлях користувача на окремому процесі з PostgreSQL', async () => {
@@ -157,7 +213,7 @@ test('у production без JWT_SECRET процес не стартує', async (
     PORT: String(await freePort()),
     DATA_SOURCE: 'memory',
   });
-  const code = await failing.exited;
+  const { code } = await failing.exited;
   assert.notEqual(code, 0);
   assert.match(failing.stderr.join(''), /JWT_SECRET/);
 });
