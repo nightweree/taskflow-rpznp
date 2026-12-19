@@ -29,6 +29,15 @@ DATA_SOURCE=pg npm run check:flow    # той самий прогін на ре�
 DATA_SOURCE=pg npm start
 ```
 
+Тести:
+
+```bash
+npm test                 # піднімає PostgreSQL (docker compose), міграції, unit + integration + e2e
+TEST_DATABASE_URL=postgres://… npm test   # те саме на вже наявній БД, без Docker
+npm run coverage         # покриття гілок критичних модулів
+npm run mutation         # Stryker, звіт у docs/task3/mutation-report.md
+```
+
 Демо-користувач для режиму `memory`: `demo@taskflow.dev` / `demo-pass-1`.
 У `NODE_ENV=production` потрібен `JWT_SECRET`.
 Локальний PostgreSQL у Docker слухає порт `55432`; це ж значення `DATABASE_URL` за замовчуванням.
@@ -74,6 +83,7 @@ docker compose down
 
 - Завдання 1: `docs/task1/spec.md`, `docs/task1/DEFENSE.md`
 - Завдання 2: `docs/task2/spec.md`, `docs/task2/DEFENSE.md`
+- Завдання 3: `docs/task3/spec.md`, `docs/task3/DEFENSE.md`, `docs/task3/mutation-report.md`
 
 Завдання 2 реалізує HTTP API на Fastify з двома джерелами даних (`memory` і `pg`): реєстрація й
 логін (JWT), проєкти й учасники, теги, задачі з тегами/виконавцем/пріоритетом 1–3, п’ять

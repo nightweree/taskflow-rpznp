@@ -26,14 +26,11 @@ const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms)
 
 const sqlPreview = (text) => text.replace(/\s+/g, ' ').trim().slice(0, 160);
 
-export function createDb({ databaseUrl, retryDelayMs = 50, pool: providedPool }) {
-  const pool =
-    providedPool ??
-    new pg.Pool({
-      connectionString: databaseUrl,
-      max: 10,
-      connectionTimeoutMillis: 2000,
-    });
+export function createDb({
+  databaseUrl,
+  retryDelayMs = 50,
+  pool = new pg.Pool({ connectionString: databaseUrl, max: 10, connectionTimeoutMillis: 2000 }),
+}) {
   pool.on('error', (error) => logger.error('db_pool_error', { reason: error.message }));
 
   async function loggedQuery(op, run) {

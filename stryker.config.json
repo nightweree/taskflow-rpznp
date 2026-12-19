@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "command",
+  "commandRunner": { "command": "npm run test:unit" },
+  "coverageAnalysis": "off",
+  "mutate": ["src/services/tasks.js", "src/services/password.js", "src/db/index.js"],
+  "reporters": ["clear-text", "json", "html"],
+  "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "tempDirName": ".stryker-tmp",
+  "timeoutMS": 20000,
+  "thresholds": { "high": 90, "low": 75, "break": null }
+}

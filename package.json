@@ -21,7 +21,13 @@
     "check": "npm run format:check && npm run lint && npm run check:boundaries && npm run test:boundaries && npm run test:retry && npm run build && npm run test:smoke && npm run check:flow",
     "prepare": "node scripts/prepare-hooks.mjs",
     "check:flow": "node scripts/flow.mjs",
-    "migrate": "node scripts/migrate.mjs"
+    "migrate": "node scripts/migrate.mjs",
+    "test:unit": "node --test \"test/unit/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=src/services/tasks.js --test-coverage-include=src/services/password.js --test-coverage-include=src/db/index.js \"test/unit/*.test.js\"",
+    "mutation": "stryker run",
+    "test": "node scripts/test-all.mjs",
+    "test:integration": "node --test \"test/integration/*.test.js\"",
+    "test:e2e": "node --test \"test/e2e/*.test.js\""
   },
   "dependencies": {
     "@fastify/jwt": "^10.2.9",
@@ -30,6 +36,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "@stryker-mutator/core": "^10.1.1",
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
     "prettier": "^3.3.0"
