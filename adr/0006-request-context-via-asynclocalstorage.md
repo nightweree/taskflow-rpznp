@@ -1,4 +1,4 @@
-# 0004. Контекст запиту через AsyncLocalStorage
+# 0006. Контекст запиту через AsyncLocalStorage
 
 - **Status**: accepted
 - **Date**: 2026-12-18

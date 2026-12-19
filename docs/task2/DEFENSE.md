@@ -19,8 +19,8 @@
 N+1 перевірено: список задач із тегами виконує 1 запит і для 3, і для 33 задач (`src/repositories/pg/index.js`, `SELECT_TASKS`). Проблеми не знайшов.
 
 **3. Ключове рішення:** контекст запиту через `AsyncLocalStorage` замість протягування параметрів
-(`adr/0004-request-context-via-asynclocalstorage.md`); ретраї записів лише коли запис точно не
-відбувся + `Idempotency-Key` (`adr/0005-retries-and-idempotency-keys.md`). Чесно: ці варіанти
+(`adr/0006-request-context-via-asynclocalstorage.md`); ретраї записів лише коли запис точно не
+відбувся + `Idempotency-Key` (`adr/0007-retries-and-idempotency-keys.md`). Чесно: ці варіанти
 запропонував AI, я їх підтвердив, вимірювань не робив.
 
 **4. Перевірка:**

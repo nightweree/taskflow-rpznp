@@ -1,4 +1,4 @@
-# 0005. Ретраї при збоях БД та Idempotency-Key
+# 0007. Ретраї при збоях БД та Idempotency-Key
 
 - **Status**: accepted
 - **Date**: 2026-12-18
