@@ -3,9 +3,13 @@
 import autocannon from 'autocannon';
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { config } from '../../src/config/index.js';
+
+// autocannon за замовчуванням віддає p90, p97.5, p99. Додаємо p95 до того самого HDR-гістограма.
+createRequire(import.meta.url)('hdr-histogram-percentiles-obj').percentiles.push(95);
 
 const root = resolve(import.meta.dirname, '..', '..');
 const args = process.argv.slice(2);
@@ -144,6 +148,7 @@ try {
       latencyMs: {
         p50: run.latency.p50,
         p90: run.latency.p90,
+        p95: run.latency.p95,
         p97_5: run.latency.p97_5,
         p99: run.latency.p99,
         max: run.latency.max,
@@ -158,7 +163,7 @@ try {
     };
     const s = results.scenarios[name];
     console.log(
-      `${name.padEnd(20)} ${String(s.reqPerSec).padStart(6)} req/s  p50 ${s.latencyMs.p50}  p97.5 ${s.latencyMs.p97_5}  p99 ${s.latencyMs.p99} мс  CPU ${s.cpuPercentOfOneCore}%  RSS ${s.rssMbAfter} МБ  resp ${s.avgResponseKb} КБ  err ${s.errors}/${s.non2xx}`,
+      `${name.padEnd(20)} ${String(s.reqPerSec).padStart(6)} req/s  p50 ${s.latencyMs.p50}  p95 ${s.latencyMs.p95}  p97.5 ${s.latencyMs.p97_5}  p99 ${s.latencyMs.p99} мс  CPU ${s.cpuPercentOfOneCore}%  RSS ${s.rssMbAfter} МБ  resp ${s.avgResponseKb} КБ  err ${s.errors}/${s.non2xx}`,
     );
   }
   const version = await json('GET', '/version');
