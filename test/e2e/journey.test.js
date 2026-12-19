@@ -126,6 +126,30 @@ test('Render: /version бере RENDER_GIT_COMMIT, якщо ARG образу л�
   }
 });
 
+test('production без DATA_SOURCE типово працює з PostgreSQL, а не memory', async () => {
+  const port = await freePort();
+  const production = startProcess({
+    NODE_ENV: 'production',
+    PORT: String(port),
+    HOST: '127.0.0.1',
+    DATABASE_URL: process.env.TEST_DATABASE_URL,
+    JWT_SECRET: SECRET,
+  });
+  try {
+    await waitFor(
+      () => production.lines.some((line) => line.msg === 'server_started'),
+      'production server_started',
+    );
+    const started = production.lines.find((line) => line.msg === 'server_started');
+    assert.equal(started.dataSource, 'pg');
+    const response = await fetch(`http://127.0.0.1:${port}/health`);
+    assert.equal(response.status, 200);
+  } finally {
+    production.child.kill('SIGTERM');
+    await production.exited;
+  }
+});
+
 test('повний шлях користувача на окремому процесі з PostgreSQL', async () => {
   const email = `e2e-${Date.now()}@taskflow.dev`;
   const password = 'e2e-password-1';
