@@ -8,7 +8,7 @@ export function setLogSink(fn) {
 
 function write(level, msg, fields = {}) {
   const { processId, userId } = getContext();
-  sink(JSON.stringify({ ts: new Date().toISOString(), level, msg, processId, userId, ...fields }));
+  sink(JSON.stringify({ ts: new Date().toISOString(), level, msg, ...fields, processId, userId }));
 }
 
 export const logger = {

@@ -11,8 +11,14 @@ export async function createContainer(config) {
   }
   if (config.dataSource === 'pg') {
     const db = createDb({ databaseUrl: config.databaseUrl });
-    const repos = createPgRepositories(db);
-    return { services: createServices({ repos }), close: () => db.close() };
+    try {
+      await db.ping();
+      const repos = createPgRepositories(db);
+      return { services: createServices({ repos }), close: () => db.close() };
+    } catch (error) {
+      await db.close().catch(() => {});
+      throw error;
+    }
   }
   throw new Error(`Невідоме джерело даних: ${config.dataSource}`);
 }
