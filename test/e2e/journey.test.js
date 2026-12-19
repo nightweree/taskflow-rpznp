@@ -100,6 +100,32 @@ test('зібраний dist/server.js: /version віддає SHA збірки', 
   assert.equal(response.json.sha, SHA);
 });
 
+test('Render: /version бере RENDER_GIT_COMMIT, якщо ARG образу лишився unknown', async () => {
+  const port = await freePort();
+  const rendered = startProcess({
+    NODE_ENV: 'production',
+    PORT: String(port),
+    HOST: '127.0.0.1',
+    DATA_SOURCE: 'pg',
+    DATABASE_URL: process.env.TEST_DATABASE_URL,
+    JWT_SECRET: SECRET,
+    GIT_SHA: 'unknown',
+    RENDER_GIT_COMMIT: 'render-commit-sha-0123456789',
+  });
+  try {
+    await waitFor(
+      () => rendered.lines.some((line) => line.msg === 'server_started'),
+      'Render-процес server_started',
+    );
+    const response = await fetch(`http://127.0.0.1:${port}/version`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { sha: 'render-commit-sha-0123456789' });
+  } finally {
+    rendered.child.kill('SIGTERM');
+    await rendered.exited;
+  }
+});
+
 test('повний шлях користувача на окремому процесі з PostgreSQL', async () => {
   const email = `e2e-${Date.now()}@taskflow.dev`;
   const password = 'e2e-password-1';
