@@ -1,3 +1,3 @@
 #!/bin/sh
 # Блокує коміт, якщо код не відформатовано, лінтер скаржиться або порушено межі шарів.
-npm run -s format:check && npm run -s lint && npm run -s check:boundaries
+npm run -s format:check && npm run -s lint && npm run -s check:boundaries && npm run -s test:boundaries
