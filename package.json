@@ -18,7 +18,7 @@
     "test:boundaries": "node --test test/boundaries.test.js",
     "test:retry": "node --test test/retry.test.js",
     "test:smoke": "node --test test/smoke.test.js",
-    "check": "npm run format:check && npm run lint && npm run check:boundaries && npm run test:boundaries && npm run test:retry && npm run build && npm run test:smoke && npm run check:flow",
+    "check": "npm run format:check && npm run lint && npm run check:boundaries && npm run test:boundaries && npm run test:retry && npm run check:migrations && npm run build && npm run test:smoke && npm run check:flow",
     "prepare": "node scripts/prepare-hooks.mjs",
     "check:flow": "node scripts/flow.mjs",
     "migrate": "node scripts/migrate.mjs",
@@ -27,7 +27,9 @@
     "mutation": "stryker run",
     "test": "node scripts/test-all.mjs",
     "test:integration": "node --test \"test/integration/*.test.js\"",
-    "test:e2e": "node --test \"test/e2e/*.test.js\""
+    "test:e2e": "node --test \"test/e2e/*.test.js\"",
+    "check:migrations": "node scripts/check-migrations.mjs",
+    "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
     "@fastify/jwt": "^10.2.9",

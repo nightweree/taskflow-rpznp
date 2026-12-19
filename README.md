@@ -10,88 +10,77 @@ email і паролем (JWT).
 > DeepSeek Harness. Справжній слід рішень і відгуків — у `ai/`; коміти мають трейлер
 > `Co-Authored-By`.
 
-## Запуск
-
-### Локально
+## Локальний запуск
 
 ```bash
-npm ci               # ставить залежності й вмикає git-hooks (prepare)
-npm run check        # формат, лінт, межі, тести меж, збірка, smoke і наскрізний прогін API
-npm start            # сервер на :3000 (DATA_SOURCE=memory за замовчуванням)
+npm ci
+npm run check
+npm start                  # DATA_SOURCE=memory за замовчуванням
 ```
 
-З PostgreSQL:
+З PostgreSQL (окремий порт 55432):
 
 ```bash
+docker compose up -d --wait db
 export DATABASE_URL=postgres://taskflow:taskflow@localhost:55432/taskflow
-npm run migrate                      # застосувати migrations/*.sql
-DATA_SOURCE=pg npm run check:flow    # той самий прогін на реальній БД
+npm run migrate            # schema → data → index; можна окремо: schema, data, index
+SEED_PASSWORD=… npm run seed   # необов'язково, окремо від міграцій
+DATA_SOURCE=pg npm run check:flow
 DATA_SOURCE=pg npm start
 ```
 
-Тести:
+У `NODE_ENV=production` потрібен `JWT_SECRET`. `GIT_SHA=<sha> npm start` задає значення для
+`GET /version`.
+
+## Тести
 
 ```bash
-npm test                 # піднімає PostgreSQL (docker compose), міграції, unit + integration + e2e
-TEST_DATABASE_URL=postgres://… npm test   # те саме на вже наявній БД, без Docker
-npm run coverage         # покриття гілок критичних модулів
-npm run mutation         # Stryker, звіт у docs/task3/mutation-report.md
+npm test                   # Docker PostgreSQL + міграції + build + unit/integration/e2e
+TEST_DATABASE_URL=… npm test   # те саме на наявній БД, без Docker
+npm run coverage           # гілкове покриття tasks.js, password.js, db/index.js
+npm run mutation           # Stryker; звіт docs/task3/mutation-report.md
 ```
 
-Демо-користувач для режиму `memory`: `demo@taskflow.dev` / `demo-pass-1`.
-У `NODE_ENV=production` потрібен `JWT_SECRET`.
-Локальний PostgreSQL у Docker слухає порт `55432`; це ж значення `DATABASE_URL` за замовчуванням.
+## Docker
 
-`GIT_SHA=$(git rev-parse HEAD) npm start` — тоді `/version` повертає SHA коміту.
+Production-образ збирається з `Dockerfile` (без dev-залежностей, від `node`). Entrypoint запускає
+`schema`-міграції до старту, `data` та `index` — у фоні під advisory lock, потім сервер.
+`GET /health` перевіряє БД (503, якщо вона недоступна). `compose.yaml` — локальні app і db;
+`docker-compose.test.yml` — ізольована тимчасова БД для `npm test`.
 
-### Docker
+## CI/CD
 
-```bash
-docker compose build
-docker compose run --rm app npm run check       # memory; потрібний для цього db стартує сам
-docker compose up -d --wait db
-docker compose run --rm app npm run migrate
-docker compose run --rm -e DATA_SOURCE=pg app npm run check:flow
-GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build --wait
-curl http://localhost:3000/health
-curl http://localhost:3000/version
-docker compose down
-```
+- **CI** (`.github/workflows/ci.yml`): PR і push у `main`; джоби `commits`, `check`, `test`,
+  `docker`. `commits` перевіряє Conventional Commits, `check` запускає `npm run check`,
+  `test` — `npm test` з PostgreSQL, `docker` — збірку образу.
+- **Захист `main`**: зміни лише через PR; required checks — `commits`, `check`, `test`, `docker`;
+  direct push заборонено навіть адміністратору.
+- **CD**: після push у `main` Render сам збирає Dockerfile й деплоить `taskflow-staging`.
+  `.github/workflows/cd.yml` чекає, доки публічний `GET /health` стане 200, а `GET /version`
+  поверне SHA коміту. Секретів БД і SSH у Actions немає.
 
-У PowerShell SHA передається так: `$env:GIT_SHA=(git rev-parse HEAD); docker compose up -d --build --wait`.
-Якщо порт 3000 зайнятий, задай інший: `$env:TASKFLOW_PORT=3100`.
+### Перше налаштування Render
+
+1. Render → New → Blueprint → repo `nightweree/taskflow-rpznp` (гілка `main`).
+2. Render створює web service `taskflow-staging` і PostgreSQL `taskflow-staging-db` із
+   `render.yaml`.
+3. У GitHub → Settings → Secrets and variables → Actions створити **Variable** `STAGING_URL`
+   з публічною адресою сервісу (без слеша в кінці). Інших секретів не потрібно.
 
 ## Структура
 
-| Шлях               | Призначення                                              |
-| ------------------ | -------------------------------------------------------- |
-| `src/routes`       | HTTP-шар                                                 |
-| `src/services`     | бізнес-операції                                          |
-| `src/repositories` | SQL                                                      |
-| `src/db`           | пул з'єднань                                             |
-| `src/config`       | змінні середовища                                        |
-| `src/context`, `src/logger`, `src/errors` | контекст запиту, JSON-логер, помилки домену |
-| `migrations/`      | SQL-міграції (`npm run migrate`)                         |
-| `standards/`       | власні стандарти: spec, ADR, Definition of Done, перевірки |
-| `adr/`             | рішення                                                  |
-| `docs/taskN/`      | `spec.md` і `DEFENSE.md` кожного завдання                |
-| `ai/`              | слід роботи з AI                                         |
-| `Dockerfile`       | образ застосунку на Node.js                               |
-| `compose.yaml`     | запуск і перевірка в контейнері                          |
+| Шлях | Призначення |
+| --- | --- |
+| `src/routes`, `src/services`, `src/repositories`, `src/db` | HTTP → бізнес-логіка → SQL → PostgreSQL |
+| `src/context`, `src/logger`, `src/errors` | AsyncLocalStorage-контекст, JSON-логи з `processId`, помилки |
+| `migrations/schema`, `migrations/data`, `migrations/index` | фази міграцій: блокуюча, дані, індекси CONCURRENTLY |
+| `standards/`, `adr/` | власні стандарти й MADR-рішення |
+| `docs/taskN/`, `ai/` | захист, специфікації та справжній слід роботи з AI |
+| `.github/workflows/`, `render.yaml` | CI, перевірка CD і Render Blueprint |
 
 ## Завдання
 
 - Завдання 1: `docs/task1/spec.md`, `docs/task1/DEFENSE.md`
 - Завдання 2: `docs/task2/spec.md`, `docs/task2/DEFENSE.md`
 - Завдання 3: `docs/task3/spec.md`, `docs/task3/DEFENSE.md`, `docs/task3/mutation-report.md`
-
-Завдання 2 реалізує HTTP API на Fastify з двома джерелами даних (`memory` і `pg`): реєстрація й
-логін (JWT), проєкти й учасники, теги, задачі з тегами/виконавцем/пріоритетом 1–3, п’ять
-статусів, прогрес, ідемпотентне створення задачі й безпечні ретраї. Повний перелік маршрутів —
-у `docs/task2/spec.md`.
-
-## Повторна робота
-
-Історія першої спроби збережена. 19.12.2026 студент провів повторне рев’ю Завдання 1: власний
-намір і рішення — `ai/00-intent.md`, відгук на три знайдені розходження —
-`ai/02-recovery-feedback.md`.
+- Завдання 4: `docs/task4/spec.md`, `docs/task4/DEFENSE.md`

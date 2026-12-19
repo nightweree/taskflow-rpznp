@@ -2,6 +2,7 @@ services:
   app:
     build:
       context: .
+      target: dev
       args:
         GIT_SHA: ${GIT_SHA:-dev}
     image: taskflow:local

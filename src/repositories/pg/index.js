@@ -61,6 +61,12 @@ export function createPgRepositories(db) {
       .then((result) => result.rows.map(mapTask));
 
   return {
+    system: {
+      // E9: готовність = БД відповідає (з тими самими ретраями, що й решта читань).
+      async ping() {
+        await db.read('SELECT 1');
+      },
+    },
     users: {
       async create({ email, passwordHash }) {
         try {

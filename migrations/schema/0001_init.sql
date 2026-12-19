@@ -14,6 +14,14 @@ CREATE TABLE projects (
 );
 CREATE INDEX projects_owner_idx ON projects (owner_id);
 
+CREATE TABLE project_members (
+  project_id uuid NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (project_id, user_id)
+);
+CREATE INDEX project_members_user_idx ON project_members (user_id);
+
 CREATE TABLE tags (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -26,8 +34,9 @@ CREATE TABLE tasks (
   project_id uuid NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
   assignee_id uuid REFERENCES users (id) ON DELETE SET NULL,
   title text NOT NULL,
-  status text NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in_progress', 'done')),
-  priority text NOT NULL DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high')),
+  status text NOT NULL DEFAULT 'todo'
+    CHECK (status IN ('todo', 'in_progress', 'review', 'done', 'cancelled')),
+  priority smallint NOT NULL DEFAULT 2 CHECK (priority BETWEEN 1 AND 3),
   due_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()

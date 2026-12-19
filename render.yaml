@@ -1,0 +1,32 @@
+# Render Blueprint для staging. Render сам збирає образ із Dockerfile після пушу в main.
+# healthCheckPath=/health не пропускає нову версію без робочої БД. CD перевіряє /version.
+services:
+  - type: web
+    name: taskflow-staging
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    branch: main
+    autoDeployTrigger: commit
+    healthCheckPath: /health
+    plan: free
+    region: frankfurt
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_SOURCE
+        value: pg
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: taskflow-staging-db
+          property: connectionString
+
+databases:
+  - name: taskflow-staging-db
+    plan: free
+    region: frankfurt
+    databaseName: taskflow
+    user: taskflow
+    postgresMajorVersion: '16'

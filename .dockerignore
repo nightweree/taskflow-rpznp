@@ -1,6 +1,8 @@
 .git
 node_modules
 dist
+reports
+.stryker-tmp
 coverage
 .env
 .env.*

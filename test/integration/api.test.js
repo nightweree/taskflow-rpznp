@@ -1,5 +1,8 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { buildApp } from '../../src/app.js';
+import { config } from '../../src/config/index.js';
+import { DataSourceUnavailableError } from '../../src/errors/index.js';
 import { client, startServer, withPool } from './helpers.js';
 
 let server;
@@ -186,4 +189,32 @@ test('недоступна БД на старті → сервер не підн
     () => startServer({ databaseUrl: 'postgres://x:x@127.0.0.1:1/x' }),
     (error) => error.code === 'ECONNREFUSED',
   );
+});
+
+test('E9: /health — 200 з робочою БД; збій перевірки готовності → 503', async () => {
+  const up = await startServer();
+  try {
+    assert.equal((await fetch(`${up.baseUrl}/health`)).status, 200);
+  } finally {
+    await up.stop();
+  }
+  // Після старту пул уже підключений; імітуємо збій readiness-перевірки через сервіс health,
+  // щоб перевірити саме глобальний error handler і контракт 503.
+  const app = buildApp({
+    services: {
+      health: {
+        async check() {
+          throw new DataSourceUnavailableError();
+        },
+      },
+    },
+    config,
+  });
+  try {
+    const response = await app.inject({ method: 'GET', url: '/health' });
+    assert.equal(response.statusCode, 503);
+    assert.equal(response.json().error.code, 'DATA_SOURCE_UNAVAILABLE');
+  } finally {
+    await app.close();
+  }
 });
