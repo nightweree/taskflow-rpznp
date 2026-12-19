@@ -26,9 +26,13 @@ try {
       'INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id',
       [email, await hashPassword(password)],
     );
-    await client.query('INSERT INTO projects (owner_id, name) VALUES ($1, $2)', [
+    const project = await client.query(
+      'INSERT INTO projects (owner_id, name) VALUES ($1, $2) RETURNING id',
+      [rows[0].id, 'Демо'],
+    );
+    await client.query('INSERT INTO project_members (project_id, user_id) VALUES ($1, $2)', [
+      project.rows[0].id,
       rows[0].id,
-      'Демо',
     ]);
     console.log(`Створено ${email} з проєктом «Демо».`);
   }

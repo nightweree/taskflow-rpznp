@@ -28,7 +28,8 @@ export function makeRepos(overrides = {}) {
     };
   const repos = {
     projects: {
-      findOwned: record('projects.findOwned', async () => ({ id: PROJECT_ID })),
+      findAccessible: record('projects.findAccessible', async () => ({ id: PROJECT_ID })),
+      isMember: record('projects.isMember', async () => true),
       ...overrides.projects,
     },
     tags: {
@@ -40,7 +41,7 @@ export function makeRepos(overrides = {}) {
         task: { id: 'task-1', ...task },
         replayed: false,
       })),
-      findOwned: record('tasks.findOwned', async () => null),
+      findAccessible: record('tasks.findAccessible', async () => null),
       updateStatus: record('tasks.updateStatus', async ({ id, status }) => ({ id, status })),
       list: record('tasks.list', async () => []),
       ...overrides.tasks,

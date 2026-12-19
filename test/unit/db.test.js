@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import pg from 'pg';
 import { createDb } from '../../src/db/index.js';
 import { DataSourceUnavailableError } from '../../src/errors/index.js';
 import { logLines } from './helpers.js';
@@ -120,12 +121,94 @@ test('read: після 3 спроб → DataSourceUnavailableError (503)', async
 });
 
 test('read: пауза між спробами зростає лінійно (retryDelayMs × спроба)', async () => {
-  const { db } = makeDb([failure('40001'), failure('40001'), failure('40001')], {
-    retryDelayMs: 25,
-  });
-  const started = Date.now();
-  await assert.rejects(() => db.read('SELECT 1'), DataSourceUnavailableError);
-  assert.ok(Date.now() - started >= 70, 'очікували 25 + 50 мс пауз');
+  const realSetTimeout = globalThis.setTimeout;
+  const delays = [];
+  globalThis.setTimeout = (callback, ms) => {
+    delays.push(ms);
+    return realSetTimeout(callback, 0);
+  };
+  try {
+    const { db } = makeDb([failure('40001'), failure('40001'), failure('40001')], {
+      retryDelayMs: 25,
+    });
+    await assert.rejects(() => db.read('SELECT 1'), DataSourceUnavailableError);
+    assert.deepEqual(delays, [25, 50]);
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+  }
+});
+
+test('read: логи містять нормалізований SQL, результат і поля помилки', async () => {
+  logLines.length = 0;
+  const { db } = makeDb([{ command: 'SELECT', rowCount: 1, rows: [{ v: 1 }] }]);
+  await db.read('  SELECT\n   1  ');
+  const started = logLines.find((line) => line.msg === 'db_query_started');
+  assert.equal(started.op, 'read: SELECT 1');
+  const result = logLines.find((line) => line.msg === 'db_query_result');
+  assert.deepEqual(
+    { op: result.op, command: result.command, rowCount: result.rowCount },
+    { op: 'read: SELECT 1', command: 'SELECT', rowCount: 1 },
+  );
+
+  logLines.length = 0;
+  const broken = makeDb([failure('23505', 'duplicate')]);
+  await assert.rejects(
+    () => broken.db.read('SELECT 1'),
+    (error) => error.code === '23505',
+  );
+  const failed = logLines.find((line) => line.msg === 'db_query_failed');
+  assert.deepEqual(
+    { op: failed.op, code: failed.code, reason: failed.reason },
+    { op: 'read: SELECT 1', code: '23505', reason: 'duplicate' },
+  );
+});
+
+test('sqlPreview обрізає довгий SQL до 160 символів у лозі', async () => {
+  logLines.length = 0;
+  const { db } = makeDb([{ command: 'SELECT', rowCount: 1, rows: [] }]);
+  const longSql = `SELECT ${'x'.repeat(200)}`;
+  await db.read(longSql);
+  const started = logLines.find((line) => line.msg === 'db_query_started');
+  assert.equal(started.op, `read: ${longSql.slice(0, 160)}`);
+  assert.equal(started.op.length, 'read: '.length + 160);
+});
+
+test('write: логує нормалізований запит і результат', async () => {
+  logLines.length = 0;
+  const { db } = makeDb([{ command: 'UPDATE', rowCount: 1 }]);
+  await db.write('UPDATE   t\nSET x = 1');
+  const started = logLines.find((line) => line.msg === 'db_query_started');
+  assert.equal(started.op, 'write: UPDATE t SET x = 1');
+  const result = logLines.find((line) => line.msg === 'db_query_result');
+  assert.equal(result.op, 'write: UPDATE t SET x = 1');
+  assert.equal(result.command, 'UPDATE');
+  assert.equal(result.rowCount, 1);
+});
+
+test('transaction: логує старт, SQL, commit і параметри помилки', async () => {
+  logLines.length = 0;
+  const ok = makeDb();
+  ok.state.clientScript.push(
+    { command: 'BEGIN', rowCount: null, rows: [] },
+    { command: 'SELECT', rowCount: 1, rows: [{ v: 1 }] },
+    { command: 'COMMIT', rowCount: null, rows: [] },
+  );
+  await ok.db.transaction(async (tx) => tx.query('  SELECT\n  1 '));
+  assert.ok(logLines.some((line) => line.msg === 'db_transaction_started'));
+  assert.ok(logLines.some((line) => line.msg === 'db_transaction_committed'));
+  const queryStarted = logLines.find((line) => line.msg === 'db_query_started');
+  assert.equal(queryStarted.op, 'transaction: SELECT 1');
+  assert.ok(logLines.some((line) => line.msg === 'db_query_result' && line.rowCount === 1));
+
+  logLines.length = 0;
+  const broken = makeDb();
+  await assert.rejects(() =>
+    broken.db.transaction(async () => {
+      throw failure('23505', 'boom');
+    }),
+  );
+  const failed = logLines.find((line) => line.msg === 'db_transaction_failed');
+  assert.deepEqual({ code: failed.code, reason: failed.reason }, { code: '23505', reason: 'boom' });
 });
 
 test('read: код береться з errno, якщо code відсутній', async () => {
@@ -300,12 +383,46 @@ test('transaction: ECONNREFUSED при підключенні повторюєт
   assert.equal(state.connects, 2);
 });
 
+test('ping: виконує SELECT now() і логує serverTime', async () => {
+  logLines.length = 0;
+  const { db, state } = makeDb([{ rows: [{ now: '2026-12-19T00:00:00.000Z' }] }]);
+  await db.ping();
+  assert.deepEqual(state.queries, [['SELECT now() AS now', undefined]]);
+  const started = logLines.find((line) => line.msg === 'db_query_started');
+  assert.equal(started.op, 'ping');
+  const connected = logLines.find((line) => line.msg === 'db_connected');
+  assert.equal(connected.serverTime, '2026-12-19T00:00:00.000Z');
+});
+
 // ---------- pool ----------
 
 test('close завершує пул', async () => {
   const { db, state } = makeDb();
   await db.close();
   assert.equal(state.ended, true);
+});
+
+test('типовий пул отримує connectionString, max=10 і timeouts=2000', async () => {
+  const originalPool = pg.Pool;
+  let options;
+  pg.Pool = class {
+    constructor(value) {
+      options = value;
+    }
+    on() {}
+    async end() {}
+  };
+  try {
+    const db = createDb({ databaseUrl: 'postgres://u:p@127.0.0.1:1/db' });
+    await db.close();
+    assert.deepEqual(options, {
+      connectionString: 'postgres://u:p@127.0.0.1:1/db',
+      max: 10,
+      connectionTimeoutMillis: 2000,
+    });
+  } finally {
+    pg.Pool = originalPool;
+  }
 });
 
 test('помилка простоюючого з’єднання пулу логується й не валить процес', () => {

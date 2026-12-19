@@ -1,5 +1,8 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { buildApp } from '../../src/app.js';
+import { config } from '../../src/config/index.js';
+import { DataSourceUnavailableError } from '../../src/errors/index.js';
 import { client, startServer, withPool } from './helpers.js';
 
 let server;
@@ -19,7 +22,7 @@ test('сценарій користувача через реальний HTTP �
   const project = (await api.call('POST', '/projects', { body: { name: 'Інтеграція' } })).json;
   const tag = (await api.call('POST', '/tags', { body: { name: 'api' } })).json;
   const created = await api.call('POST', '/tasks', {
-    body: { projectId: project.id, title: 'Задача', priority: 'high', tagIds: [tag.id] },
+    body: { projectId: project.id, title: 'Задача', priority: 1, tagIds: [tag.id] },
   });
   assert.equal(created.status, 201);
   assert.deepEqual(created.json.tags, [{ id: tag.id, name: 'api' }]);
@@ -181,33 +184,37 @@ test('processId з заголовка повертається у відпові
   assert.equal(response.json.error.processId, 'integration-proc-0001');
 });
 
-test('недоступна БД → 503 DATA_SOURCE_UNAVAILABLE, а не 500', async () => {
-  const broken = await startServer({ databaseUrl: 'postgres://x:x@127.0.0.1:1/x' });
-  try {
-    const api = client(broken.baseUrl);
-    const response = await api.call('POST', '/auth/login', {
-      body: { email: 'a@b.dev', password: 'whatever-1' },
-    });
-    assert.equal(response.status, 503);
-    assert.equal(response.json.error.code, 'DATA_SOURCE_UNAVAILABLE');
-  } finally {
-    await broken.stop();
-  }
+test('недоступна БД на старті → сервер не піднімається (fail fast)', async () => {
+  await assert.rejects(
+    () => startServer({ databaseUrl: 'postgres://x:x@127.0.0.1:1/x' }),
+    (error) => error.code === 'ECONNREFUSED',
+  );
 });
 
-test('E9: /health — 200 з робочою БД і 503, коли БД недоступна', async () => {
+test('E9: /health — 200 з робочою БД; збій перевірки готовності → 503', async () => {
   const up = await startServer();
   try {
     assert.equal((await fetch(`${up.baseUrl}/health`)).status, 200);
   } finally {
     await up.stop();
   }
-  const down = await startServer({ databaseUrl: 'postgres://taskflow@127.0.0.1:1/none' });
+  // Після старту пул уже підключений; імітуємо збій readiness-перевірки через сервіс health,
+  // щоб перевірити саме глобальний error handler і контракт 503.
+  const app = buildApp({
+    services: {
+      health: {
+        async check() {
+          throw new DataSourceUnavailableError();
+        },
+      },
+    },
+    config,
+  });
   try {
-    const response = await fetch(`${down.baseUrl}/health`);
-    assert.equal(response.status, 503);
-    assert.equal((await response.json()).error.code, 'DATA_SOURCE_UNAVAILABLE');
+    const response = await app.inject({ method: 'GET', url: '/health' });
+    assert.equal(response.statusCode, 503);
+    assert.equal(response.json().error.code, 'DATA_SOURCE_UNAVAILABLE');
   } finally {
-    await down.stop();
+    await app.close();
   }
 });

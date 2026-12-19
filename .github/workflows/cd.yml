@@ -1,11 +1,10 @@
-# CD (E5, E6): лише після зеленого CI на main. Публікує образ у GHCR з тегом SHA і просить Render
-# розгорнути саме цей образ. Доступу до БД staging і SSH тут немає: тільки deploy hook (секрет).
+# CD: після push у main Render сам збирає Dockerfile і деплоить staging.
+# Цей workflow не має доступу до БД і нічого не деплоить через SSH: він лише чекає,
+# поки публічний /health стане 200, а /version поверне SHA коміту.
 name: cd
 
 on:
-  workflow_run:
-    workflows: [ci]
-    types: [completed]
+  push:
     branches: [main]
 
 concurrency:
@@ -14,58 +13,31 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  deploy-staging:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+  verify-staging:
+    name: verify-staging
     runs-on: ubuntu-latest
     environment:
       name: staging
       url: ${{ vars.STAGING_URL }}
-    env:
-      SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-
-      - name: Ім'я образу (GHCR вимагає нижній регістр)
-        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
-
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          build-args: GIT_SHA=${{ env.SHA }}
-          tags: |
-            ${{ env.IMAGE }}:${{ env.SHA }}
-            ${{ env.IMAGE }}:staging
-
-      - name: Deploy hook Render з образом цього коміту
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
-        run: |
-          test -n "$HOOK" || { echo "::error::секрет RENDER_DEPLOY_HOOK не задано"; exit 1; }
-          img=$(node -p 'encodeURIComponent(process.argv[1])' "$IMAGE:$SHA")
-          curl --fail --silent --show-error -X POST "$HOOK&imgURL=$img"
-
-      - name: Чекаю, доки /version на staging поверне цей SHA
+      - name: Чекаю, доки Render staging віддасть новий SHA і /health 200
         env:
           STAGING_URL: ${{ vars.STAGING_URL }}
+          EXPECTED_SHA: ${{ github.sha }}
         run: |
           test -n "$STAGING_URL" || { echo "::error::змінну STAGING_URL не задано"; exit 1; }
-          for i in $(seq 1 60); do
-            got=$(curl --silent --max-time 10 "$STAGING_URL/version" | node -pe 'JSON.parse(require("fs").readFileSync(0)).sha' 2>/dev/null || true)
-            echo "спроба $i: /version = ${got:-—}"
-            [ "$got" = "$SHA" ] && exit 0
+          echo "Очікую $EXPECTED_SHA на $STAGING_URL"
+          for i in $(seq 1 80); do
+            code=$(curl --silent --output /tmp/health --write-out '%{http_code}' --max-time 60 "$STAGING_URL/health" || true)
+            got=$(curl --fail --silent --show-error --max-time 60 "$STAGING_URL/version" | node -pe 'JSON.parse(require("fs").readFileSync(0)).sha' 2>/dev/null || true)
+            echo "спроба $i: /health=$code, /version=${got:-—}"
+            if [ "$code" = "200" ] && [ "$got" = "$EXPECTED_SHA" ]; then
+              echo "staging здоров и віддає очікуваний SHA"
+              exit 0
+            fi
             sleep 15
           done
-          echo "::error::за 15 хв staging не перейшов на $SHA"
+          echo "::error::за 20 хв staging не перейшов на $EXPECTED_SHA"
           exit 1
