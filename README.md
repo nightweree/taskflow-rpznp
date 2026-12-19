@@ -23,7 +23,7 @@ npm start            # сервер на :3000 (DATA_SOURCE=memory за замо
 З PostgreSQL:
 
 ```bash
-export DATABASE_URL=postgres://taskflow:taskflow@localhost:5432/taskflow
+export DATABASE_URL=postgres://taskflow:taskflow@localhost:55432/taskflow
 npm run migrate                      # застосувати migrations/*.sql
 DATA_SOURCE=pg npm run check:flow    # той самий прогін на реальній БД
 DATA_SOURCE=pg npm start
@@ -31,6 +31,7 @@ DATA_SOURCE=pg npm start
 
 Демо-користувач для режиму `memory`: `demo@taskflow.dev` / `demo-pass-1`.
 У `NODE_ENV=production` потрібен `JWT_SECRET`.
+Локальний PostgreSQL у Docker слухає порт `55432`; це ж значення `DATABASE_URL` за замовчуванням.
 
 `GIT_SHA=$(git rev-parse HEAD) npm start` — тоді `/version` повертає SHA коміту.
 
@@ -38,7 +39,10 @@ DATA_SOURCE=pg npm start
 
 ```bash
 docker compose build
-docker compose run --rm app npm run check
+docker compose run --rm app npm run check       # memory; потрібний для цього db стартує сам
+docker compose up -d --wait db
+docker compose run --rm app npm run migrate
+docker compose run --rm -e DATA_SOURCE=pg app npm run check:flow
 GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build --wait
 curl http://localhost:3000/health
 curl http://localhost:3000/version
@@ -70,6 +74,11 @@ docker compose down
 
 - Завдання 1: `docs/task1/spec.md`, `docs/task1/DEFENSE.md`
 - Завдання 2: `docs/task2/spec.md`, `docs/task2/DEFENSE.md`
+
+Завдання 2 реалізує HTTP API на Fastify з двома джерелами даних (`memory` і `pg`): реєстрація й
+логін (JWT), проєкти й учасники, теги, задачі з тегами/виконавцем/пріоритетом 1–3, п’ять
+статусів, прогрес, ідемпотентне створення задачі й безпечні ретраї. Повний перелік маршрутів —
+у `docs/task2/spec.md`.
 
 ## Повторна робота
 
