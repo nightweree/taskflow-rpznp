@@ -1,6 +1,6 @@
 # 0010. Render будує Dockerfile з main; staging перевіряється окремим CD
 
-- **Status**: proposed (стане accepted після першого реального деплою)
+- **Status**: accepted (перевірено реальним деплоєм staging 19.12.2026)
 - **Date**: 2026-12-19
 
 ## Context
@@ -52,3 +52,11 @@
   засинає без трафіку, тому перше відкриття може бути довшим.
 - Ризик: `autoDeployTrigger: commit` не чекає на CI у `main`; тому захист PR і required checks
   є єдиним бар’єром, який не дає потрапити зламаному коміту в `main`.
+
+## Реальний результат
+
+- Render Blueprint `taskflow-rpznp-staging` створив PostgreSQL `taskflow-staging-db` і web
+  service `taskflow-staging` та задеплоїв `main`.
+- `https://taskflow-staging-wtss.onrender.com/health` → 200; `/version` → SHA коміту
+  `dd04a4e5d62232e469badb3f5e117410ae454572`.
+- CD run `50444476978` завершився успішно; докази й червоний PR — у `docs/task4/evidence.md`.
