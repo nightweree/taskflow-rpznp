@@ -1,0 +1,95 @@
+{
+  "label": "baseline-profile",
+  "sha": "1431c24bbcc78773db0fec50dd585c85bbeb5e58",
+  "when": "2026-12-17T23:58:26.282Z",
+  "duration": 6,
+  "connections": 32,
+  "scenarios": {
+    "S1a_list_all": {
+      "reqPerSec": 7,
+      "latencyMs": {
+        "p50": 2113,
+        "p90": 3534,
+        "p97_5": 3535,
+        "p99": 3535,
+        "max": 3535
+      },
+      "errors": 0,
+      "non2xx": 43,
+      "mbPerSec": 0,
+      "avgResponseKb": 16.1,
+      "cpuPercentOfOneCore": 89,
+      "rssMbBefore": 81,
+      "rssMbAfter": 733
+    },
+    "S1b_list_filtered": {
+      "reqPerSec": 0,
+      "latencyMs": {
+        "p50": 4921,
+        "p90": 5550,
+        "p97_5": 5550,
+        "p99": 5550,
+        "max": 5550
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 1.2,
+      "avgResponseKb": 3619,
+      "cpuPercentOfOneCore": 115,
+      "rssMbBefore": 734,
+      "rssMbAfter": 920
+    },
+    "S1c_list_projects": {
+      "reqPerSec": 0,
+      "latencyMs": {
+        "p50": 0,
+        "p90": 0,
+        "p97_5": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 0,
+      "avgResponseKb": 0,
+      "cpuPercentOfOneCore": 116,
+      "rssMbBefore": 920,
+      "rssMbAfter": 1408
+    },
+    "S2_create_task": {
+      "reqPerSec": 628,
+      "latencyMs": {
+        "p50": 49,
+        "p90": 64,
+        "p97_5": 73,
+        "p99": 92,
+        "max": 200
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 0.4,
+      "avgResponseKb": 0.6,
+      "cpuPercentOfOneCore": 66,
+      "rssMbBefore": 1408,
+      "rssMbAfter": 1413
+    },
+    "S3_login": {
+      "reqPerSec": 57,
+      "latencyMs": {
+        "p50": 531,
+        "p90": 618,
+        "p97_5": 648,
+        "p99": 662,
+        "max": 682
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 0,
+      "avgResponseKb": 0.4,
+      "cpuPercentOfOneCore": 196,
+      "rssMbBefore": 1413,
+      "rssMbAfter": 1477
+    }
+  },
+  "versionEndpoint": "1431c24bbcc78773db0fec50dd585c85bbeb5e58"
+}

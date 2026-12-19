@@ -218,3 +218,30 @@ test('E9: /health — 200 з робочою БД; збій перевірки г
     await app.close();
   }
 });
+
+test('пагінація GET /tasks: limit/offset, стабільний порядок, теги лише на сторінці (D7)', async () => {
+  const api = client(server.baseUrl);
+  await api.registerAndLogin('paging');
+  const project = (await api.call('POST', '/projects', { body: { name: 'Сторінки' } })).json;
+  const tag = (await api.call('POST', '/tags', { body: { name: 'p' } })).json;
+  for (let i = 0; i < 5; i += 1) {
+    await api.call('POST', '/tasks', {
+      body: { projectId: project.id, title: `Задача ${i}`, tagIds: [tag.id] },
+    });
+  }
+  const all = (await api.call('GET', '/tasks')).json;
+  assert.equal(all.length, 5);
+
+  const first = (await api.call('GET', '/tasks?limit=2')).json;
+  const second = (await api.call('GET', '/tasks?limit=2&offset=2')).json;
+  const third = (await api.call('GET', '/tasks?limit=2&offset=4')).json;
+  assert.deepEqual(
+    [...first, ...second, ...third].map((task) => task.id),
+    all.map((task) => task.id),
+  );
+  assert.deepEqual(first[0].tags, [{ id: tag.id, name: 'p' }]);
+
+  assert.equal((await api.call('GET', '/tasks?limit=0')).status, 400);
+  assert.equal((await api.call('GET', '/tasks?limit=201')).status, 400);
+  assert.equal((await api.call('GET', '/tasks?offset=-1')).status, 400);
+});

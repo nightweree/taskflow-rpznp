@@ -52,39 +52,21 @@ if (!databaseUrl) {
 
 const env = { TEST_DATABASE_URL: databaseUrl, DATABASE_URL: databaseUrl };
 
+const testsIn = (dir) =>
+  readdirSync(resolve(root, dir))
+    .filter((file) => file.endsWith('.test.js'))
+    .map((file) => resolve(root, dir, file));
+
 const steps = [
   ['збірка', process.execPath, [resolve(root, 'scripts/build.mjs')]],
   ['міграції', process.execPath, [resolve(root, 'scripts/migrate.mjs')]],
   [
     'unit',
     process.execPath,
-    [
-      '--test',
-      ...readdirSync(resolve(root, 'test/unit'))
-        .filter((f) => f.endsWith('.test.js'))
-        .map((f) => resolve(root, 'test/unit', f)),
-    ],
+    ['--test', ...testsIn('test/unit'), ...testsIn('packages/db-resilient/test')],
   ],
-  [
-    'integration',
-    process.execPath,
-    [
-      '--test',
-      ...readdirSync(resolve(root, 'test/integration'))
-        .filter((f) => f.endsWith('.test.js'))
-        .map((f) => resolve(root, 'test/integration', f)),
-    ],
-  ],
-  [
-    'e2e',
-    process.execPath,
-    [
-      '--test',
-      ...readdirSync(resolve(root, 'test/e2e'))
-        .filter((f) => f.endsWith('.test.js'))
-        .map((f) => resolve(root, 'test/e2e', f)),
-    ],
-  ],
+  ['integration', process.execPath, ['--test', ...testsIn('test/integration')]],
+  ['e2e', process.execPath, ['--test', ...testsIn('test/e2e')]],
 ];
 
 for (const [name, command, args] of steps) {

@@ -1,0 +1,100 @@
+{
+  "label": "local-p95-2",
+  "sha": "e41d256f9e7e79af1680c1a8baedee81f9fe41f6",
+  "when": "2026-12-19T05:16:13.699Z",
+  "duration": 10,
+  "connections": 32,
+  "scenarios": {
+    "S1a_list_all": {
+      "reqPerSec": 985,
+      "latencyMs": {
+        "p50": 31,
+        "p90": 33,
+        "p95": 37,
+        "p97_5": 40,
+        "p99": 45,
+        "max": 80
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 20.4,
+      "avgResponseKb": 21.2,
+      "cpuPercentOfOneCore": 117,
+      "rssMbBefore": 79,
+      "rssMbAfter": 133
+    },
+    "S1b_list_filtered": {
+      "reqPerSec": 1020,
+      "latencyMs": {
+        "p50": 31,
+        "p90": 32,
+        "p95": 33,
+        "p97_5": 33,
+        "p99": 34,
+        "max": 39
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 20.9,
+      "avgResponseKb": 21,
+      "cpuPercentOfOneCore": 111,
+      "rssMbBefore": 133,
+      "rssMbAfter": 134
+    },
+    "S1c_list_projects": {
+      "reqPerSec": 3147,
+      "latencyMs": {
+        "p50": 10,
+        "p90": 10,
+        "p95": 11,
+        "p97_5": 11,
+        "p99": 12,
+        "max": 19
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 10.2,
+      "avgResponseKb": 3.3,
+      "cpuPercentOfOneCore": 111,
+      "rssMbBefore": 134,
+      "rssMbAfter": 188
+    },
+    "S2_create_task": {
+      "reqPerSec": 825,
+      "latencyMs": {
+        "p50": 38,
+        "p90": 41,
+        "p95": 42,
+        "p97_5": 43,
+        "p99": 45,
+        "max": 60
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 0.5,
+      "avgResponseKb": 0.6,
+      "cpuPercentOfOneCore": 98,
+      "rssMbBefore": 188,
+      "rssMbAfter": 191
+    },
+    "S3_login": {
+      "reqPerSec": 91,
+      "latencyMs": {
+        "p50": 346,
+        "p90": 364,
+        "p95": 367,
+        "p97_5": 369,
+        "p99": 372,
+        "max": 421
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 0,
+      "avgResponseKb": 0.4,
+      "cpuPercentOfOneCore": 415,
+      "rssMbBefore": 191,
+      "rssMbAfter": 84
+    }
+  },
+  "versionEndpoint": "e41d256f9e7e79af1680c1a8baedee81f9fe41f6"
+}

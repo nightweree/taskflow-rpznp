@@ -34,30 +34,45 @@ const mapTask = (row) => ({
 });
 
 // Один запит повертає задачі разом із тегами (без N+1). Доступ — лише для учасників проєкту.
+// Спочатку відбираємо сторінку задач, і лише потім приєднуємо теги (D7):
+// агрегація тегів виконується для <= limit рядків, а не для всіх доступних задач.
 const SELECT_TASKS = `
-  SELECT t.*,
+  WITH page AS (
+    SELECT t.*
+      FROM tasks t
+      JOIN projects p ON p.id = t.project_id
+      JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = $1
+     WHERE ($2::uuid IS NULL OR t.id = $2)
+       AND ($3::uuid IS NULL OR t.project_id = $3)
+       AND ($4::text IS NULL OR t.status = $4)
+       AND ($5::uuid IS NULL OR EXISTS (
+             SELECT 1 FROM task_tags f WHERE f.task_id = t.id AND f.tag_id = $5))
+     ORDER BY t.created_at, t.id
+     LIMIT $6 OFFSET $7
+  )
+  SELECT page.*,
          COALESCE(
-           json_agg(json_build_object('id', g.id, 'name', g.name) ORDER BY g.name)
-             FILTER (WHERE g.id IS NOT NULL),
+           (SELECT json_agg(json_build_object('id', g.id, 'name', g.name) ORDER BY g.name)
+              FROM task_tags tt
+              JOIN tags g ON g.id = tt.tag_id
+             WHERE tt.task_id = page.id),
            '[]'
          ) AS tags
-    FROM tasks t
-    JOIN projects p ON p.id = t.project_id
-    JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = $1
-    LEFT JOIN task_tags tt ON tt.task_id = t.id
-    LEFT JOIN tags g ON g.id = tt.tag_id
-   WHERE ($2::uuid IS NULL OR t.id = $2)
-     AND ($3::uuid IS NULL OR t.project_id = $3)
-     AND ($4::text IS NULL OR t.status = $4)
-     AND ($5::uuid IS NULL OR EXISTS (
-           SELECT 1 FROM task_tags f WHERE f.task_id = t.id AND f.tag_id = $5))
-   GROUP BY t.id
-   ORDER BY t.created_at, t.id`;
+    FROM page
+   ORDER BY page.created_at, page.id`;
 
 export function createPgRepositories(db) {
-  const selectTasks = (client, { userId, id, projectId, status, tagId }) =>
+  const selectTasks = (client, { userId, id, projectId, status, tagId, limit = 50, offset = 0 }) =>
     client
-      .query(SELECT_TASKS, [userId, id ?? null, projectId ?? null, status ?? null, tagId ?? null])
+      .query(SELECT_TASKS, [
+        userId,
+        id ?? null,
+        projectId ?? null,
+        status ?? null,
+        tagId ?? null,
+        limit,
+        offset,
+      ])
       .then((result) => result.rows.map(mapTask));
 
   return {
@@ -298,8 +313,8 @@ export function createPgRepositories(db) {
         return task ?? null;
       },
 
-      list({ userId, projectId, status, tagId }) {
-        return selectTasks({ query: db.read }, { userId, projectId, status, tagId });
+      list({ userId, projectId, status, tagId, limit, offset }) {
+        return selectTasks({ query: db.read }, { userId, projectId, status, tagId, limit, offset });
       },
     },
   };

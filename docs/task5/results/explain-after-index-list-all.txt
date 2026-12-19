@@ -1,0 +1,44 @@
+                                                                             QUERY PLAN                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Subquery Scan on page  (cost=0.56..659.04 rows=50 width=134) (actual time=0.145..1.911 rows=50 loops=1)
+   Buffers: shared hit=306 read=3
+   ->  Limit  (cost=0.56..6.48 rows=50 width=102) (actual time=0.036..0.291 rows=50 loops=1)
+         Buffers: shared hit=52 read=3
+         ->  Nested Loop  (cost=0.56..6955.50 rows=58739 width=102) (actual time=0.036..0.287 rows=50 loops=1)
+               Buffers: shared hit=52 read=3
+               ->  Index Scan using tasks_created_idx on tasks t  (cost=0.41..5523.60 rows=58739 width=102) (actual time=0.025..0.253 rows=50 loops=1)
+                     Buffers: shared hit=50 read=3
+               ->  Memoize  (cost=0.15..0.17 rows=1 width=16) (actual time=0.000..0.000 rows=1 loops=50)
+                     Cache Key: t.project_id
+                     Cache Mode: logical
+                     Hits: 49  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                     Buffers: shared hit=2
+                     ->  Index Scan using projects_pkey on projects p  (cost=0.14..0.16 rows=1 width=16) (actual time=0.005..0.005 rows=1 loops=1)
+                           Index Cond: (id = t.project_id)
+                           Filter: (owner_id = '3339cfe1-e48f-433e-b7e5-0d0064fbdf3d'::uuid)
+                           Buffers: shared hit=2
+   SubPlan 1
+     ->  Aggregate  (cost=13.04..13.05 rows=1 width=32) (actual time=0.032..0.032 rows=1 loops=50)
+           Buffers: shared hit=254
+           ->  Sort  (cost=13.02..13.03 rows=2 width=26) (actual time=0.029..0.030 rows=2 loops=50)
+                 Sort Key: g.name
+                 Sort Method: quicksort  Memory: 25kB
+                 Buffers: shared hit=254
+                 ->  Hash Join  (cost=8.48..13.01 rows=2 width=26) (actual time=0.014..0.028 rows=2 loops=50)
+                       Hash Cond: (g.id = tt.tag_id)
+                       Buffers: shared hit=251
+                       ->  Seq Scan on tags g  (cost=0.00..4.00 rows=200 width=26) (actual time=0.001..0.010 rows=200 loops=50)
+                             Buffers: shared hit=100
+                       ->  Hash  (cost=8.45..8.45 rows=2 width=16) (actual time=0.007..0.007 rows=2 loops=50)
+                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                             Buffers: shared hit=151
+                             ->  Index Only Scan using task_tags_pkey on task_tags tt  (cost=0.42..8.45 rows=2 width=16) (actual time=0.006..0.006 rows=2 loops=50)
+                                   Index Cond: (task_id = page.id)
+                                   Heap Fetches: 0
+                                   Buffers: shared hit=151
+ Planning:
+   Buffers: shared hit=282 read=1
+ Planning Time: 0.945 ms
+ Execution Time: 1.997 ms
+(40 rows)
+

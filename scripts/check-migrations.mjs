@@ -48,6 +48,12 @@ const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(import.me
 if (isMain) {
   const dir = resolve(import.meta.dirname, '..', 'migrations');
   const violations = [];
+  // D8: раннер читає лише каталоги фаз, тож SQL-файл поруч із ними ніколи не виконається.
+  for (const name of readdirSync(dir).filter((entry) => entry.endsWith('.sql'))) {
+    violations.push(
+      `migrations/${name}: поза фазою — раннер його не виконає (schema/, data/, index/)`,
+    );
+  }
   for (const phase of ['schema', 'data', 'index']) {
     const phaseDir = join(dir, phase);
     if (!existsSync(phaseDir)) continue;

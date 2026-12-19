@@ -157,7 +157,7 @@ export function createMemoryRepositories({ withSeed = true } = {}) {
         row.updatedAt = now();
         return view(row);
       },
-      async list({ userId, projectId, status, tagId }) {
+      async list({ userId, projectId, status, tagId, limit = 50, offset = 0 }) {
         const accessible = new Set(
           data.projectMembers
             .filter((member) => member.userId === userId)
@@ -168,6 +168,8 @@ export function createMemoryRepositories({ withSeed = true } = {}) {
           .filter((task) => !projectId || task.projectId === projectId)
           .filter((task) => !status || task.status === status)
           .filter((task) => !tagId || task.tagIds.includes(tagId))
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+          .slice(offset, offset + limit)
           .map(view);
       },
     },

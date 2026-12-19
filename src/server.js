@@ -15,10 +15,15 @@ await runWithContext({ processId: 'startup' }, async () => {
     const shutdown = async () => {
       await app.close();
       await close();
-      process.exit(0);
+      // Не викликаємо process.exit(): звичайний вихід дає Node дописати --cpu-prof на диск.
+      process.exitCode = 0;
+      if (process.connected) process.disconnect();
     };
     process.on('SIGINT', shutdown);
     process.on('SIGTERM', shutdown);
+    process.on('message', (message) => {
+      if (message === 'shutdown') void shutdown();
+    });
 
     await app.listen({ port: config.port, host: config.host });
     logger.info('server_started', { port: config.port, dataSource: config.dataSource });

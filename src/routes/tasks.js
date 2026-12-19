@@ -74,6 +74,8 @@ export default async function taskRoutes(app) {
               type: 'string',
               enum: ['todo', 'in_progress', 'review', 'done', 'cancelled'],
             },
+            limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
+            offset: { type: 'integer', minimum: 0, default: 0 },
           },
         },
       },

@@ -70,6 +70,24 @@ Production-образ збирається з `Dockerfile` (без dev-зале�
 Публічний staging: <https://taskflow-staging-wtss.onrender.com>. Реальні прогони CI, CD,
 захист `main` і навмисно червоний PR — у `docs/task4/evidence.md`.
 
+## Перформанс і бібліотека
+
+```bash
+docker compose up -d --wait db
+export DATABASE_URL=postgres://taskflow:taskflow@localhost:55432/taskflow
+npm run migrate
+npm run perf:seed                         # 50 000 задач, 20 проєктів, 200 тегів
+npm run load -- --label local-p95-1       # p50/p95/p99, CPU, RSS, розмір відповіді
+npm run profile -- --label local-profile  # те саме + --cpu-prof
+node scripts/perf/top.mjs <файл.cpuprofile> 15
+```
+
+`GET /tasks` пагінується (`limit` 1–200, default 50; `offset`, default 0) і сортується за
+`(created_at, id)`; теги агрегуються лише для сторінки. Індекс `tasks_created_idx` створюється
+у фазі `migrations/index` через `CONCURRENTLY`. Ретраї та класифікація помилок БД винесені в
+`packages/db-resilient` (DI: `pool`, `logger`, `createUnavailableError`; контракт
+`index.d.ts`). Локальні повтори й плани: `docs/task5/results/local-summary.md`.
+
 ## Структура
 
 | Шлях | Призначення |
@@ -80,6 +98,8 @@ Production-образ збирається з `Dockerfile` (без dev-зале�
 | `standards/`, `adr/` | власні стандарти й MADR-рішення |
 | `docs/taskN/`, `ai/` | захист, специфікації та справжній слід роботи з AI |
 | `.github/workflows/`, `render.yaml` | CI, перевірка CD і Render Blueprint |
+| `packages/db-resilient/` | окрема бібліотека ретраїв із DI та типовим контрактом |
+| `scripts/perf/` | seed, autocannon-вимірювання, CPU-профіль, топ функцій |
 
 ## Завдання
 
@@ -87,3 +107,4 @@ Production-образ збирається з `Dockerfile` (без dev-зале�
 - Завдання 2: `docs/task2/spec.md`, `docs/task2/DEFENSE.md`
 - Завдання 3: `docs/task3/spec.md`, `docs/task3/DEFENSE.md`, `docs/task3/mutation-report.md`
 - Завдання 4: `docs/task4/spec.md`, `docs/task4/DEFENSE.md`
+- Завдання 5: `docs/task5/spec.md`, `docs/task5/DEFENSE.md`, `docs/task5/results/local-summary.md`

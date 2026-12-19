@@ -21,6 +21,9 @@ const dependencyPatterns = [
   /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
 ];
 
+// D4: статичний import/export для перевірки обходу публічного контракту пакета.
+const importRe = /\b(?:import|export)\s+(?:[^'"();]*?\s+from\s+)?['"]([^'"]+)['"]/g;
+
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
@@ -64,6 +67,37 @@ for (const file of walk(srcDir)) {
       violations.push(`${relative(root, file)}: ${layer} не може імпортувати пакет ${specifier}`);
     }
   }
+}
+
+// D4: основний код імпортує бібліотеки лише за іменем пакета (публічний контракт),
+// а бібліотеки не знають про застосунок і не мають залежностей на нього.
+const packagesDir = join(root, 'packages');
+for (const file of walk(srcDir)) {
+  for (const match of readFileSync(file, 'utf8').matchAll(importRe)) {
+    const spec = match[1];
+    const resolved = spec.startsWith('.') ? resolve(dirname(file), spec) : '';
+    if (resolved.startsWith(packagesDir) || /^@taskflow\/[^/]+\//.test(spec)) {
+      violations.push(
+        `${relative(root, file)}: імпорт бібліотеки в обхід публічного контракту (${spec})`,
+      );
+    }
+  }
+}
+try {
+  for (const file of walk(packagesDir).filter((f) => !f.includes('node_modules'))) {
+    for (const match of readFileSync(file, 'utf8').matchAll(importRe)) {
+      const spec = match[1];
+      const resolved = spec.startsWith('.') ? resolve(dirname(file), spec) : '';
+      const own = join(packagesDir, relative(packagesDir, file).split(/[\\/]/)[0]);
+      if (spec === 'pg' || spec === 'fastify' || (resolved && !resolved.startsWith(own))) {
+        violations.push(
+          `${relative(root, file)}: бібліотека залежить від зовнішнього коду (${spec})`,
+        );
+      }
+    }
+  }
+} catch {
+  // теки packages немає
 }
 
 if (violations.length > 0) {

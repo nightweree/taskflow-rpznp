@@ -1,0 +1,95 @@
+{
+  "label": "after-index",
+  "sha": "9354dad84f5d91fddc57446fb8be0affd1d024f7",
+  "when": "2026-12-18T00:02:22.349Z",
+  "duration": 10,
+  "connections": 32,
+  "scenarios": {
+    "S1a_list_all": {
+      "reqPerSec": 652,
+      "latencyMs": {
+        "p50": 48,
+        "p90": 60,
+        "p97_5": 69,
+        "p99": 80,
+        "max": 384
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 13.6,
+      "avgResponseKb": 21.4,
+      "cpuPercentOfOneCore": 54,
+      "rssMbBefore": 74,
+      "rssMbAfter": 107
+    },
+    "S1b_list_filtered": {
+      "reqPerSec": 598,
+      "latencyMs": {
+        "p50": 52,
+        "p90": 66,
+        "p97_5": 76,
+        "p99": 83,
+        "max": 370
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 12.4,
+      "avgResponseKb": 21.3,
+      "cpuPercentOfOneCore": 41,
+      "rssMbBefore": 107,
+      "rssMbAfter": 131
+    },
+    "S1c_list_projects": {
+      "reqPerSec": 4092,
+      "latencyMs": {
+        "p50": 7,
+        "p90": 11,
+        "p97_5": 13,
+        "p99": 15,
+        "max": 61
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 13.3,
+      "avgResponseKb": 3.3,
+      "cpuPercentOfOneCore": 93,
+      "rssMbBefore": 131,
+      "rssMbAfter": 133
+    },
+    "S2_create_task": {
+      "reqPerSec": 803,
+      "latencyMs": {
+        "p50": 38,
+        "p90": 51,
+        "p97_5": 61,
+        "p99": 66,
+        "max": 92
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 0.5,
+      "avgResponseKb": 0.6,
+      "cpuPercentOfOneCore": 52,
+      "rssMbBefore": 133,
+      "rssMbAfter": 136
+    },
+    "S3_login": {
+      "reqPerSec": 56,
+      "latencyMs": {
+        "p50": 561,
+        "p90": 604,
+        "p97_5": 648,
+        "p99": 673,
+        "max": 727
+      },
+      "errors": 0,
+      "non2xx": 0,
+      "mbPerSec": 0,
+      "avgResponseKb": 0.4,
+      "cpuPercentOfOneCore": 194,
+      "rssMbBefore": 136,
+      "rssMbAfter": 200
+    }
+  },
+  "versionEndpoint": "9354dad84f5d91fddc57446fb8be0affd1d024f7"
+}
