@@ -67,6 +67,9 @@ Production-образ збирається з `Dockerfile` (без dev-зале�
 3. У GitHub → Settings → Secrets and variables → Actions створити **Variable** `STAGING_URL`
    з публічною адресою сервісу (без слеша в кінці). Інших секретів не потрібно.
 
+Публічний staging: <https://taskflow-staging-wtss.onrender.com>. Реальні прогони CI, CD,
+захист `main` і навмисно червоний PR — у `docs/task4/evidence.md`.
+
 ## Структура
 
 | Шлях | Призначення |
