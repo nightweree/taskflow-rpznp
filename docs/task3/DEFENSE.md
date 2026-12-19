@@ -16,7 +16,7 @@
 | 3 | Усі 47 тестів були зелені, коли в код вносили баг у політику ретраїв: запис повторювався після `ECONNRESET` (ризик дубля) і 4 спроби замість 3. Тестів на `db/index.js` не було. | spec C9 | `0ae6030` (spec), `858629a` (тести з підміненим пулом) |
 
 **3. Ключове рішення:** `node:test` + Stryker, мутації лише для unit-обсягу (tasks, password, db),
-integration/e2e без мутацій через час прогону (`adr/0007-testing-strategy-and-mutation-scope.md`).
+integration/e2e без мутацій через час прогону (`adr/0009-testing-strategy-and-mutation-scope.md`).
 Чесно: Stryker і docker compose я підтвердив за пропозицією AI, порівняльних замірів не робив.
 
 **4. Перевірка:**
