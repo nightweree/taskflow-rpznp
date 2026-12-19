@@ -39,7 +39,7 @@ const server = spawn(
       JWT_SECRET: 'perf-secret',
       GIT_SHA: sha,
     },
-    stdio: ['ignore', 'pipe', 'inherit'],
+    stdio: ['ignore', 'pipe', 'inherit', 'ipc'],
   },
 );
 let started = false;
@@ -164,8 +164,18 @@ try {
   const version = await json('GET', '/version');
   results.versionEndpoint = version.sha;
 } finally {
-  server.kill('SIGINT');
-  await new Promise((r) => server.once('exit', r));
+  if (server.connected) server.send('shutdown');
+  else server.kill('SIGINT');
+  await new Promise((done) => {
+    const timer = setTimeout(() => {
+      server.kill('SIGKILL');
+      done();
+    }, 5000);
+    server.once('exit', () => {
+      clearTimeout(timer);
+      done();
+    });
+  });
 }
 
 mkdirSync(resolve(root, 'docs/task5/results'), { recursive: true });
