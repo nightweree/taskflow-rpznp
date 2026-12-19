@@ -1,0 +1,33 @@
+{
+  "name": "taskflow",
+  "version": "0.1.0",
+  "description": "Трекер задач: Node.js, Fastify, PostgreSQL",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "build": "node scripts/build.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write \"{src,scripts,test}/**/*.{js,mjs}\" \"*.{js,json}\"",
+    "format:check": "prettier --check \"{src,scripts,test}/**/*.{js,mjs}\" \"*.{js,json}\"",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "test:boundaries": "node --test test/boundaries.test.js",
+    "test:smoke": "node --test test/smoke.test.js",
+    "check": "npm run format:check && npm run lint && npm run check:boundaries && npm run test:boundaries && npm run build && npm run test:smoke",
+    "prepare": "node scripts/prepare-hooks.mjs"
+  },
+  "dependencies": {
+    "fastify": "^5.0.0",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "prettier": "^3.3.0"
+  }
+}

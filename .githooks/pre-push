@@ -1,0 +1,3 @@
+#!/bin/sh
+# Перед пушем: збірка та мінімальний smoke-тест.
+npm run -s build && npm run -s test:smoke
